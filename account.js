@@ -30,6 +30,8 @@
     writes.push({ update: { name: docName('index'), fields: { j: { stringValue: JSON.stringify(k2) } } }, currentDocument: ix.at ? { updateTime: ix.at } : { exists: false } });
     try { await db(':commit', { method: 'POST', body: JSON.stringify({ writes }) }); } catch (e) { if (/FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED/.test(e.kind)) throw fail('busy'); throw e; } Object.assign(meta.k, done); put('lumenacct.meta', JSON.stringify(meta));
   }
+  // the shelf of mods this person has published: everyone can read it, only they (or the owner) can change it
+  if (ON) W.lumenShelf = { me: me && me.u, get boss() { return owner; }, all: async () => { const d = await call(DB + '/mods?pageSize=200&key=' + C.apiKey, {}); return (d.documents || []).map(x => ({ who: x.name.split('/').pop(), j: x.fields.j.stringValue })); }, put: (who, j) => db('/mods/' + who, { method: 'PATCH', body: JSON.stringify({ fields: { j: { stringValue: j } } }) }) };
   let running = null; const sync = opening => running || (running = work(opening).finally(() => { running = null; }));
   async function work(opening) {   // opening: before play, so newer copies may replace what is here. Otherwise only send.
     const ix = await index(), meta = J('lumenacct.meta', { u: me.u, k: {} }), send = [], moved = []; let changed = false, later = false; const note1 = (k, r, v) => { meta.k[k] = { t: r.t, h: hash(v) }; };

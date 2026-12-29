@@ -75,30 +75,32 @@ function modModel(W, o, B, L) {
 }
 
 // ---------- mods: checking, saving and switching on ----------
-const RULES = { jump: ['Jump height', .5, 3], gravity: ['Gravity', .2, 2], run: ['Running speed', .5, 3], dig: ['Digging speed', .5, 5], luck: ['Ore from each vein block', 1, 5], foe: ['Harm from foes', 0, 3] }, RULE = { jump: 1, gravity: 1, run: 1, dig: 1, luck: 1, foe: 1 };
+const RULES = { jump: ['Jump height', .5, 3], gravity: ['Gravity', .2, 2], run: ['Running speed', .5, 3], dig: ['Digging speed', .5, 5], luck: ['Ore from each vein block', 1, 5], foe: ['Harm from foes', 0, 3] }, RULE = { jump: 1, gravity: 1, run: 1, dig: 1, luck: 1, foe: 1, morph: 0 };
 const COSTS = [['Cheap', { 11: 4, 40: 2 }, { 11: 8, 55: 2 }], ['Fair', { 26: 3, 40: 8 }, { 26: 4, 56: 3, 40: 6 }], ['Hard to get', { 58: 2, 26: 3, 40: 20 }, { 58: 2, 57: 4, 40: 20 }]];
 const numIn = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? clamp(v, a, b) : d; }, words = (s, n, d) => String(s ?? '').replace(/[^\p{L}\p{N} .,!?'’&:()+-]/gu, '').trim().slice(0, n) || d, hexOk = (s, d) => /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : d, rnd = () => Math.random().toString(36).slice(2, 8), lin = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.35);
 function cleanMod(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.items)) throw Error('That is not a Lumengrove mod.'); const ids = new Set();
   const items = o.items.slice(0, 8).filter(i => i && (i.t === 'w' || i.t === 'v')).map(i => { let id = /^[a-z0-9]{1,8}$/.test(i.id) ? i.id : rnd(); while (ids.has(id)) id = rnd(); ids.add(id); const c = [0, 1, 2].map(k => hexOk(i.c && i.c[k], ['#8a5cff', '#ffd98a', '#3a2438'][k])), b = { t: i.t, id, n: words(i.n, 24, i.t === 'w' ? 'My weapon' : 'My ride'), z: numIn(i.z, .6, i.t === 'w' ? 1.8 : 1.5, 1), c, cost: numIn(i.cost, 0, 2, 1) | 0 };
     return i.t === 'w' ? { ...b, s: numIn(i.s, 0, STYLES.length - 1, 0) | 0, d: numIn(i.d, 1, 40, 8), v: numIn(i.v, .5, 2.5, 1), fx: numIn(i.fx, 0, EFFECTS.length - 1, 0) | 0 } : { ...b, k: numIn(i.k, 0, 3, 0) | 0, sp: numIn(i.sp, 5, 30, 13), j: numIn(i.j, 0, 3, 1) }; });
-  const rules = {}; for (const k in RULES) { const v = numIn(o.rules && o.rules[k], RULES[k][1], RULES[k][2], 1); if (v !== 1) rules[k] = v; }
+  const rules = {}; for (const k in RULES) { const v = numIn(o.rules && o.rules[k], RULES[k][1], RULES[k][2], 1); if (v !== 1) rules[k] = v; } if (o.rules && o.rules.morph) rules.morph = 1;
   return { id: /^[a-z0-9-]{2,24}$/.test(o.id) ? o.id : 'm' + rnd() + rnd(), n: words(o.n, 30, 'My mod'), by: words(o.by, 20, 'Player'), about: words(o.about, 140, ''), items, rules, on: o.on === false ? false : true, own: o.own === true };
 }
 let MODS = (store.get('lumengrove.mods') || []).flatMap(m => { try { return [cleanMod(m)]; } catch { return []; } }).slice(0, 30), modIds = store.get('lumengrove.modids') || {};
 for (const k in modIds) if (!(Number.isInteger(modIds[k]) && modIds[k] >= 200 && modIds[k] < 3000)) delete modIds[k];
 const RECIPES0 = RECIPES.length, saveMods = () => { if (!store.set('lumengrove.mods', MODS)) say('This browser is out of space, so your mods could not be saved.'); store.set('lumengrove.modids', modIds); };
+// in a friend's world their mods count for everyone, and the world rules are theirs alone
+const liveMods = () => { const r = guest() && NET.mods; return r ? [...r, ...MODS.filter(m => !r.some(q => q.id === m.id)).map(m => ({ ...m, rules: {} }))] : MODS; };
 function useMods() {
-  RECIPES.length = RECIPES0; for (const k in RULE) RULE[k] = 1; let top = Math.max(199, ...Object.values(modIds));
+  const MODS = liveMods(); RECIPES.length = RECIPES0; for (const k in RULE) RULE[k] = 1; RULE.morph = 0; let top = Math.max(199, ...Object.values(modIds));
   for (const m of MODS) for (const i of m.items) { const k = m.id + '/' + i.id; if (!modIds[k]) modIds[k] = ++top; }
   // ids stay the same for ever, so a mod that is switched off never loses the things you made with it
   for (let i = BLOCKS.length; i <= top; i++) BLOCKS[i] = null; for (let i = MOD0; i < BLOCKS.length; i++) { BLOCKS[i] = { n: 'Item from a mod that is off', k: 8, mat: 1, mod: 1, gone: 1, d: 'Turn its mod back on to use it.', hard: 1 }; icons[i] = icons[40]; }
-  for (const m of MODS) if (m.on) { for (const k in m.rules) RULE[k] = clamp(RULE[k] * m.rules[k], RULES[k][1], RULES[k][2]);
+  for (const m of MODS) if (m.on) { for (const k in m.rules) if (k === 'morph') RULE.morph = 1; else RULE[k] = clamp(RULE[k] * m.rules[k], RULES[k][1], RULES[k][2]);
     for (const i of m.items) { const id = modIds[m.id + '/' + i.id], col = i.c.map(lin), from = ` From the mod ${m.n}.`; let b;
       if (i.t === 'w') { const [sn, w, like, base] = STYLES[i.s]; b = { n: i.n, k: 8, mod: 1, w, like, dmg: base, pow: i.d / base, spd: i.v, fx: i.fx, size: i.z, col, lc: col[1].map(v => Math.min(1, v + .1)), base: { ...BLOCKS[like], lc: col[1] }, st: [i.d / 6, i.v * 2.2, [2, 3, 4, 3, 5, 4, 5, 5][i.s]], hard: 1, d: `${sn}. Hits for about ${Math.round(i.d)}${i.fx ? '. ' + EFFECTS[i.fx] : ''}.` + from }; }
       else b = { n: i.n, k: 8, mod: 1, mat: 1, hard: 1, ride: { k: i.k, sp: i.sp, j: i.j, z: i.z, c: col }, d: `${RIDES[i.k]}. Right click to get in, X to get out.` + from };
       BLOCKS[id] = b; icons[id] = itemPic(b); RECIPES.push({ o: id, n: 1, i: COSTS[i.cost][i.t === 'w' ? 1 : 2] }); } }
-  RULE.luck = Math.round(RULE.luck); if (P.ride && !BLOCKS[P.ride].ride) mount(0); if (started) drawBar();
+  RULE.luck = Math.round(RULE.luck); if (window.MORPH1) MORPH1(); if (NET) NET.modsNew(); if (P.ride && !BLOCKS[P.ride].ride) mount(0); if (started) drawBar();
 }
 const itemPic = b => b.ride ? snap(() => vehicle(b.ride, O3, I3, 0, 1, LIT, 0), -.75, .42) : snap(() => modModel(b, O3, rot(rot(I3, 2, -.6), 1, .7), LIT), -.35, .1);
 function addMod(o, on = true) { const m = cleanMod(o); m.on = on; const i = MODS.findIndex(q => q.id === m.id); if (i < 0 && MODS.length >= 30) throw Error('You have 30 mods, which is the most that fit. Remove one first.'); if (i >= 0) MODS[i] = m; else MODS.push(m); useMods(); saveMods(); return m; }
@@ -115,6 +117,12 @@ const PACKS = [
   { id: 'storm-arsenal', n: 'Storm Arsenal', kind: '5 weapons', about: 'Oversized weapons that burn, freeze, spark and explode.' },
   { id: 'moon-boots', n: 'Moon Boots', kind: 'New rules', about: 'Weak gravity, huge jumps and a faster run.' },
   { id: 'deep-digger', n: 'Deep Digger', kind: 'New rules, 1 vehicle', about: 'Dig three times faster, get triple ore, and ride home in a mine cart.' },
+  { id: 'boss-forms', n: 'Boss Forms', kind: 'New power', about: 'Beat a boss, then press M to become it. Crush foes, or your friends in PvP.' },
+  { id: 'frost-parade', n: 'Frost Parade', kind: '3 weapons, 1 vehicle', about: 'Freezing weapons and a fast ice sled.' },
+  { id: 'thunder-run', n: 'Thunder Run', kind: '4 vehicles', about: 'The fastest machines there are. Hold on tight.' },
+  { id: 'pocket-titans', n: 'Pocket Titans', kind: '4 weapons', about: 'Tiny weapons that swing fast and hit like giants.' },
+  { id: 'cloud-harbour', n: 'Cloud Harbour', kind: '3 flyers, 2 boats', about: 'Airships and sail boats for exploring.' },
+  { id: 'easy-builder', n: 'Easy Builder', kind: 'New rules', about: 'Dig five times faster, and foes do no harm.' },
   { id: 'nightmare', n: 'Nightmare', kind: 'New rules, 2 weapons', about: 'Foes hurt twice as much. You get two cruel weapons to answer with.' } ];
 let modTab = 'get', wip = null, pick1 = 0, landing = null, asked = ''; const say = s => { $('modSay').textContent = s; };
 window.lumenMod = o => { if (landing) landing(o); };
@@ -123,11 +131,12 @@ const btn = (t, fn, cls = '') => { const b = el('button', cls, t); b.type = 'but
 function drawMods() {
   for (const b of $('modTabs').children) b.setAttribute('aria-pressed', b.dataset.t === modTab); const box = $('modBody'); box.className = modTab;
   if (modTab === 'get') box.replaceChildren(...PACKS.map(p => { const have = MODS.some(m => m.id === p.id), b = btn(have ? 'Downloaded' : 'Download', async () => { b.disabled = true; b.textContent = 'Downloading...'; try { const m = addMod({ ...(await fetchPack(p.id)), id: p.id }); say(`${m.n} is ready. Find it in your bag in Build, or under Make in Wander.`); sound('make'); } catch (e) { say(e.message === 'late' || !e.message ? 'The download did not finish. Try again.' : e.message); } drawMods(); }); b.disabled = have; return el('article', '', null, el('h3', '', p.n), el('small', '', p.kind), el('p', '', p.about), b); }));
+  if (modTab === 'all') drawShelf(box);
   if (modTab === 'mine') {
     const code = el('textarea'); code.rows = 2; code.placeholder = 'Paste a mod code here'; code.setAttribute('aria-label', 'Mod code'); const file = el('input'); file.type = 'file'; file.accept = '.txt,.json,text/plain,application/json'; const take = t => { try { const m = addMod({ ...fromCode(t), id: undefined }); say(`${m.n} added.`); drawMods(); } catch (e) { say(e.message); } }; file.onchange = async () => { const f = file.files[0]; if (f) f.size > 60000 ? say('That file is too big to be a mod.') : take(await f.text()); };
     box.replaceChildren(...(MODS.length ? MODS.map(m => { const on = btn(m.on ? 'On' : 'Off', () => { m.on = !m.on; useMods(); saveMods(); drawMods(); }); on.setAttribute('aria-pressed', m.on);
       const rm = btn(asked === m.id ? 'Press again to remove' : 'Remove', () => { if (asked !== m.id) { asked = m.id; return drawMods(); } asked = ''; MODS = MODS.filter(q => q !== m); useMods(); saveMods(); say(`${m.n} removed.`); drawMods(); });
-      return el('article', '', null, el('h3', '', m.n), el('small', '', 'by ' + m.by), ...(m.about ? [el('p', '', m.about)] : []), thumbs(m), el('div', 'row', null, on, btn(m.own ? 'Edit' : 'Edit a copy', () => { wip = JSON.parse(JSON.stringify(m)); if (!m.own) { delete wip.id; wip = cleanMod(wip); wip.n = words(m.n, 25, 'Mod') + ' copy'; wip.own = true; } pick1 = 0; modTab = 'make'; say(''); drawMods(); }), btn('Copy code', () => { const t = toCode(m); navigator.clipboard.writeText(t).then(() => say('Code copied. Send it to a friend, or keep it in a text file.'), () => { code.value = t; code.focus(); code.select(); say('Copy the code from the box below.'); }); }), rm)); }) : [el('p', '', 'No mods yet. Download one, or make your own.')]),
+      return el('article', '', null, el('h3', '', m.n), el('small', '', 'by ' + m.by), ...(m.about ? [el('p', '', m.about)] : []), thumbs(m), el('div', 'row', null, on, btn(m.own ? 'Edit' : 'Edit a copy', () => { wip = JSON.parse(JSON.stringify(m)); if (!m.own) { delete wip.id; wip = cleanMod(wip); wip.n = words(m.n, 25, 'Mod') + ' copy'; wip.own = true; } pick1 = 0; modTab = 'make'; say(''); drawMods(); }), ...(m.own ? [btn('Publish', () => publish(m))] : []), btn('Copy code', () => { const t = toCode(m); navigator.clipboard.writeText(t).then(() => say('Code copied. Send it to a friend, or keep it in a text file.'), () => { code.value = t; code.focus(); code.select(); say('Copy the code from the box below.'); }); }), rm)); }) : [el('p', '', 'No mods yet. Download one, or make your own.')]),
       el('article', 'wide', null, el('h3', '', 'Add a mod from someone else'), code, el('div', 'row', null, btn('Add from code', () => take(code.value)), el('label', '', 'or open a file ', file)), el('small', '', 'Mods are only names, numbers and colours. They cannot run programs.')));
   }
   if (modTab === 'make') drawMaker(box);
@@ -143,7 +152,7 @@ function drawMaker(box) {
     if (it.t === 'w') form.append(row('Type', choose(it, 's', STYLES.map(s => s[0]))), row('Damage', range(it, 'd', 1, 40, 1)), row('Speed', range(it, 'v', .5, 2.5, .1, x)), row('Size', range(it, 'z', .6, 1.8, .1, x)), row('When it hits', choose(it, 'fx', EFFECTS)), colour(0, 'Main colour'), colour(1, 'Glow colour'), colour(2, 'Handle colour'));
     else form.append(row('Type', choose(it, 'k', RIDES)), row('Top speed', range(it, 'sp', 5, 30, 1)), row('Hop height', range(it, 'j', 0, 3, .5)), row('Size', range(it, 'z', .6, 1.5, .1, x)), colour(0, 'Body colour'), colour(1, 'Trim colour'), colour(2, 'Light colour'));
     form.append(row('Cost to craft', choose(it, 'cost', COSTS.map(c => c[0]))), btn('Remove this', () => { wip.items.splice(pick1, 1); pick1 = Math.min(pick1, wip.items.length - 1); drawMods(); })); }
-  else for (const k in RULES) form.append(row(RULES[k][0], range(wip.rules, k, RULES[k][1], RULES[k][2], k === 'luck' ? 1 : .1, x)));
+  else { const mo = el('input'); mo.type = 'checkbox'; mo.checked = !!wip.rules.morph; mo.onchange = () => { if (mo.checked) wip.rules.morph = 1; else delete wip.rules.morph; }; form.append(row('Players can take boss forms', mo)); for (const k in RULES) form.append(row(RULES[k][0], range(wip.rules, k, RULES[k][1], RULES[k][2], k === 'luck' ? 1 : .1, x))); }
   const keep = btn('Save and use', () => { try { const m = addMod({ ...wip, own: true }); wip = JSON.parse(JSON.stringify(m)); say(`${m.n} is saved and on. Find it in your bag in Build, or under Make in Wander.`); sound('make'); modTab = 'mine'; drawMods(); } catch (e) { say(e.message); } }, 'save');
   box.replaceChildren(el('div', 'form top', null, row('Mod name', text(wip, 'n', 30)), row('Made by', text(wip, 'by', 20)), row('About', text(wip, 'about', 140))), chips, el('div', it ? 'maker' : 'maker solo', null, ...(it ? [cv] : []), form), el('div', 'row', null, keep, btn('Start a new mod', () => { wip = null; say(''); drawMods(); })));
   if (it) { let t0 = 0; const spin = t => { if (!cv.isConnected || $('mods').hidden) return; requestAnimationFrame(spin); if (t - t0 < 45) return; t0 = t; const q = cleanMod({ items: [it] }).items[0], col = q.c.map(lin); if (q.t === 'v') paint(cv, capture(() => vehicle({ k: q.k, c: col, z: 1 }, O3, I3, t * .003, 1, LIT)), t * .0007, .38); else { const [, , like] = STYLES[q.s]; paint(cv, capture(() => modModel({ mod: 1, base: { ...BLOCKS[like], lc: col[1] }, col, size: 1 }, O3, rot(I3, 2, -.6), LIT)), t * .0009, .15); } }; requestAnimationFrame(spin); }
