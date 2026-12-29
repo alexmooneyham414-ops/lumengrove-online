@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lumengrove Classic Shaders</title>
+<meta name="claude:search" content="Lumengrove is a first-person block-building sandbox game played in the browser. You dig, gather, craft, build and explore an endless world of coral parasol trees, mauve slate and glowing crystals, with soft sun shadows, light beams and reflective water. At night, light keeps the shades away. Voxel sandbox, survival and creative building game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <svg id="aim" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="2"/><circle id="ring" cx="20" cy="20" r="13" pathLength="100" stroke-dasharray="0 100"/></svg>
+  <div id="glow" role="img" aria-label="Your light"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="26"/><circle id="glowArc" cx="32" cy="32" r="26" pathLength="100"/><path d="M32 17c7 9 10 13 10 19a10 10 0 0 1-20 0c0-6 3-10 10-19z"/></svg></div>
+  <div id="stat"></div><div id="toast" role="status"></div><div id="bar"></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="tJump">Jump</button><button id="tDown">Down</button><button id="tBag">Bag</button><button id="tMenu">Menu</button></div>
+<section id="bag" hidden><div class="panel"><header><h2>Bag</h2><button id="bagX">Close</button></header>
+  <p id="bagTip"></p><div id="items"></div><h3 id="craftH">Make</h3><div id="recipes"></div></div></section>
+<main id="menu"><div class="card">
+  <h1>Lumengrove</h1><p id="tag">Dig, build and wander a glowing world. Keep a light on after dark.</p>
+  <div class="go"><button id="goWander">Wander</button><button id="goBuild">Build</button></div>
+  <p class="sub">Wander: gather, craft and survive the night. Build: every block, free flight, no danger.</p>
+  <details id="opts"><summary>Settings</summary>
+    <label>Graphics <select id="oq"><option value="auto">Auto (stays smooth)</option><option value="0">Fast</option><option value="1">Balanced</option><option value="2">Best light</option></select></label>
+    <label>View distance <input id="or" type="range" min="4" max="14" step="1"></label>
+    <label>Mouse speed <input id="os" type="range" min="2" max="20" step="1"></label>
+    <label>Sound <input id="ov" type="range" min="0" max="10" step="1"></label>
+    <button id="fresh">Start a new world</button></details>
+  <details><summary>Controls</summary><dl><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump, swim, fly up</dd><dt>Shift</dt><dd>Run, or fly down</dd><dt>F</dt><dd>Fly on or off (Build)</dd><dt>Left mouse</dt><dd>Hold to dig, click to strike</dd><dt>Right mouse</dt><dd>Place, eat or feed</dd><dt>Q</dt><dd>Pick the block you look at</dd><dt>1 to 9, wheel</dt><dd>Choose an item</dd><dt>E</dt><dd>Bag and making</dd><dt>T</dt><dd>Skip ahead two hours (Build)</dd><dt>Touch</dt><dd>Left side moves, right side looks. Tap to place, hold to dig.</dd></dl></details>
+</div></main>
+<script src="edition.js"></script><script src="world.js"></script><script src="art.js"></script><script src="shaders.js"></script><script src="game.js"></script>
+<script>window.LUMEN_VER="classic-shaders"</script><script src="../versions.js"></script><script src="../config.js"></script><script src="../account.js"></script>
+</body></html>

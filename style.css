@@ -93,3 +93,14 @@ textarea{font:inherit;color:inherit;background:#120a20;border:1px solid #ffc7665
 @media(max-width:640px){.maker,.form.top{grid-template-columns:minmax(0,1fr)}}
 
 #netState{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#ffffff14;font-size:16px;line-height:1.4}#netState[data-k=ok]{background:#1f6b5c;color:#eafff8}#netState[data-k=bad]{background:#7a2a3c;color:#fff1f1}#netState:empty{display:none}
+
+/* owner */
+#ownBadge{display:inline-block;margin-left:10px;padding:2px 14px;border-radius:12px;background:linear-gradient(#ffe7a8,#ffb84d);color:#3a1a10;font-size:17px}#ownBadge[hidden]{display:none}
+#ownTag{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:4px 16px;min-height:0;border-radius:14px;border:2px solid #fff3c8;background:linear-gradient(#ffe7a8,#ffb84d);color:#3a1a10;font-size:16px;font-weight:700;pointer-events:auto}#ownTag[hidden]{display:none}.own #roomTag{top:58px}.own #boss{top:64px}
+#owner .panel{width:min(980px,100%)}#ownTabs button[aria-pressed=true],#ownN button[aria-pressed=true],.ownW button[aria-pressed=true]{background:linear-gradient(#ffdc92,#f79a55);color:#33131c}
+#ownTabs{display:flex;gap:8px;margin-bottom:12px}#ownTop{display:flex;gap:10px;flex-wrap:wrap}#ownFind{flex:1 1 180px}#ownN{display:flex;gap:6px}#ownSay{min-height:26px;margin:8px 0;color:#9ff0e4}
+#ownBody{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}.ownI{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;font-size:15px;line-height:1.15;background:#1d1030b8;border:2px solid #7fe3cf40}.ownI.foe{border-color:#ff8a9c50}.ownI:hover,.ownI:focus-visible{border-color:#ffd98a}.ownI canvas{width:68px;height:68px}.ownW{grid-column:1/-1}.ownW h3{margin:14px 0 8px}
+
+#daySky{align-items:center;gap:8px;margin:0 0 10px}#daySky[hidden]{display:none}#daySky strong{font-size:18px}#daySky button{min-height:40px;padding:4px 16px}#daySky button[aria-pressed=true]{background:linear-gradient(#ffdc92,#f79a55);color:#33131c}.dayBar{display:flex;gap:14px;align-items:center;margin-top:12px}.dayBar input{flex:1}
+
+.pal.owner{color:#ffe7a8;text-align:center}.pal.owner::before{content:"Owner";display:block;width:max-content;margin:0 auto 3px;padding:1px 14px 1px 36px;border-radius:12px;border:2px solid #fff3c8;color:#3a1a10;font-weight:800;text-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M2 16h20l1-12-6 5-5-8-5 8-6-5z' fill='%23a8324a'/%3E%3C/svg%3E") 10px 50%/20px no-repeat,linear-gradient(#ffe7a8,#ffb84d)}

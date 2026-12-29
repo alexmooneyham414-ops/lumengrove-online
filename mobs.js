@@ -6,6 +6,8 @@ const MOBS = {
   rot: { n: 'Rotwalker', foe: 1, hp: 18, sp: 1.9, dm: 14, w: .6, m: 1.1, H: 2.4, sun: 1 }, bone: { n: 'Hornskull', foe: 1, hp: 14, sp: 2, dm: 11, w: .6, m: 1.2, H: 2.8, sun: 1, shot: 'bone', keep: 9 }, skit: { n: 'Skitter', foe: 1, hp: 12, sp: 3.6, dm: 9, w: .75, m: .45, H: 1.4, leap: 1 },
   hound: { n: 'Emberhound', foe: 1, hp: 20, sp: 4.6, dm: 15, w: .75, m: .8, H: 1.9, leap: 1, glim: 2 }, spit: { n: 'Mirespitter', foe: 1, hp: 24, sp: 1.2, dm: 13, w: .85, m: .7, H: 1.9, shot: 'glob', keep: 12, glim: 2 },
   king: { n: 'The Dusk King', foe: 1, hp: 420, sp: 2.1, dm: 30, w: 1.7, m: 2.6, H: 6, reach: 3.6, boss: 1, glim: 30 } };
+// ids 122 and up: a glass orb for every creature
+for (const [k, m] of Object.entries(MOBS)) BLOCKS.push({ n: m.n + ' orb', k: 8, mat: 1, orb: k, hard: 1, lc: m.foe ? [.85, .3, .6] : [.35, .9, .75], d: `Right click to let out ${/^the /i.test(m.n) ? m.n.replace(/^T/, 't') : (/^[aeiou]/i.test(m.n) ? 'an ' : 'a ') + m.n.toLowerCase()}. ${m.foe ? 'It will attack.' : 'It is friendly.'}` });
 const HOSTILE = Object.fromEntries(Object.entries(MOBS).filter(([, m]) => m.foe).map(([k, m]) => [k, m.hp]));
 const LOOK0 = { cloak: [.05, .24, .27], trim: [.85, .5, .18], scarf: [.78, .16, .14], skin: [.62, .36, .26], boot: [.16, .08, .09], pant: [.2, .14, .24], hair: [.2, .08, .06], eye: [.03, .02, .04], hat: 0, back: 0, face: 0, neck: 1 };
 function mobArt({ boxB, rot, tick, night }) {

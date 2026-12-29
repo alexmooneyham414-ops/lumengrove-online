@@ -15,7 +15,7 @@ function paint(cv, d, yaw = -.6, tilt = .35) {
     for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Y1; y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= X1; x++) { const X = x + .5 - a[0], Y = y + .5 - a[1], u = (X * vy - Y * vx) / D, v = (Y * ux - X * uy) / D; if (u < 0 || v < 0 || u > 1 || v > 1) continue; const z = a[2] + (b[2] - a[2]) * u + (e[2] - a[2]) * v, i = y * W + x; if (z <= Z[i]) continue; Z[i] = z; px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; px[i * 4 + 3] = 255; } }
   g.putImageData(im, 0, 0);
 }
-const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], O3 = [0, 0, 0], LIT = [1, 0, 0, 0];
+const MOD0 = BLOCKS.length, I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], O3 = [0, 0, 0], LIT = [1, 0, 0, 0];
 function snap(fn, yaw, tilt) { const big = document.createElement('canvas'), c = document.createElement('canvas'); big.width = big.height = 288; c.width = c.height = 144; paint(big, capture(fn), yaw, tilt); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, 144, 144); return c; }
 // armour icons: the piece on its own, taken from the same shapes your character wears
 function wearArt(t, k) {
@@ -92,7 +92,7 @@ function useMods() {
   RECIPES.length = RECIPES0; for (const k in RULE) RULE[k] = 1; let top = Math.max(199, ...Object.values(modIds));
   for (const m of MODS) for (const i of m.items) { const k = m.id + '/' + i.id; if (!modIds[k]) modIds[k] = ++top; }
   // ids stay the same for ever, so a mod that is switched off never loses the things you made with it
-  for (let i = BLOCKS.length; i <= top; i++) BLOCKS[i] = null; for (let i = 122; i < BLOCKS.length; i++) { BLOCKS[i] = { n: 'Item from a mod that is off', k: 8, mat: 1, mod: 1, gone: 1, d: 'Turn its mod back on to use it.', hard: 1 }; icons[i] = icons[40]; }
+  for (let i = BLOCKS.length; i <= top; i++) BLOCKS[i] = null; for (let i = MOD0; i < BLOCKS.length; i++) { BLOCKS[i] = { n: 'Item from a mod that is off', k: 8, mat: 1, mod: 1, gone: 1, d: 'Turn its mod back on to use it.', hard: 1 }; icons[i] = icons[40]; }
   for (const m of MODS) if (m.on) { for (const k in m.rules) RULE[k] = clamp(RULE[k] * m.rules[k], RULES[k][1], RULES[k][2]);
     for (const i of m.items) { const id = modIds[m.id + '/' + i.id], col = i.c.map(lin), from = ` From the mod ${m.n}.`; let b;
       if (i.t === 'w') { const [sn, w, like, base] = STYLES[i.s]; b = { n: i.n, k: 8, mod: 1, w, like, dmg: base, pow: i.d / base, spd: i.v, fx: i.fx, size: i.z, col, lc: col[1].map(v => Math.min(1, v + .1)), base: { ...BLOCKS[like], lc: col[1] }, st: [i.d / 6, i.v * 2.2, [2, 3, 4, 3, 5, 4, 5, 5][i.s]], hard: 1, d: `${sn}. Hits for about ${Math.round(i.d)}${i.fx ? '. ' + EFFECTS[i.fx] : ''}.` + from }; }
