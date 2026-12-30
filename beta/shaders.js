@@ -164,9 +164,16 @@ void main(){vec2 gx=dFdx(vUV.xy)*.7,gy=dFdy(vUV.xy)*.7;vec3 cu=crisp(vUV);vec4 t
  depth: Q => [HEAD(Q) + `uniform vec3 uCam;uniform float uTime;` + CVS + WIND + `out vec3 vUV;void main(){vec3 p=aP.xyz/64.+uOff;p+=sway(p,aL.w);vUV=vec3(UV[int(aA.w+.5)],aA.x);gl_Position=uVP*vec4(p,1);gl_Position.z=max(gl_Position.z,-1.);}`,
   HEAD(Q) + `in vec3 vUV;uniform sampler2DArray uAlb;uniform float uCut;void main(){if(uCut>.5&&texture(uAlb,vUV).a<.42)discard;}`],
  body: Q => [HEAD(Q) + IVS + `out vec3 vP,vN;out vec4 vC,vL;out vec3 vO;void main(){vec4 q=vec4(aP,1);vec3 z=max(vec3(length(vec3(m0.x,m1.x,m2.x)),length(vec3(m0.y,m1.y,m2.y)),length(vec3(m0.z,m1.z,m2.z))),vec3(1e-4));vO=aP*z;vec3 n=aN/(z*z);vP=vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff;vN=vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n));vC=aC;vL=aL;gl_Position=uVP*vec4(vP,1);}`,
-  HEAD(Q) + ENV + SHADOW + RAYS + SHADE + `in vec3 vP,vN;in vec4 vC,vL;in vec3 vO;out vec4 o;void main(){vec3 N=normalize(vN);float gr=vn(vO.xy*17.+vO.z*11.)*.6+vn(vO.zy*43.+vO.x*31.)*.4;float g=max(vC.a,0.);
+  HEAD(Q) + ENV + SHADOW + RAYS + SHADE + `in vec3 vP,vN;in vec4 vC,vL;in vec3 vO;out vec4 o;void main(){vec3 N=normalize(vN);float g=max(vC.a,0.),gr=vn(vO.xy*17.+vO.z*11.)*.6+vn(vO.zy*43.+vO.x*31.)*.4,wet=.6,seam=1.;vec3 al=vC.rgb*mix(.9+gr*.2,1.,step(.05,g)),V=normalize(-vP),G0=N;
+#if !PLAIN
+  // up close: fine grain with real relief, uneven colour, and soft shade underneath, so nothing looks like flat paint
+  float near=smoothstep(26.,8.,length(vP))*step(g,.3);if(near>0.){vec2 u=abs(vN.x)>abs(vN.z)?vO.zy:vO.xy;float lum=dot(al,vec3(.3,.6,.1)),hide=smoothstep(.02,.16,max(al.r,max(al.g,al.b))-min(al.r,min(al.g,al.b))),h=vn(u*vec2(70.,26.))*.6+vn(u*vec2(150.,60.))*.4,a1=vn(vO.xy*9.+vO.z*7.);
+  vec3 px=dFdx(vP),py=dFdy(vP),r1=cross(py,N),r2=cross(N,px);float dv=dot(px,r1);N=normalize(N-(dFdx(h)*r1+dFdy(h)*r2)*sign(dv)/max(abs(dv),1e-7)*mix(.0045,.0075,hide)*near);
+  al=mix(al,mix(vec3(lum),al,.86),near)*mix(1.,mix(.8,1.13,a1)*mix(.88,1.09,h),near)*mix(vec3(1),mix(vec3(1.05,.98,.9),vec3(.92,.98,1.07),vn(vO.zy*4.+3.)),near*.8);wet=mix(.6,mix(.38,.74,hide)*mix(.85,1.15,h),near);seam=mix(1.,.74+.26*smoothstep(-.9,.35,G0.y),near);}
+#endif
+  
   if(vC.a<0.){float e=pow(1.-abs(dot(N,normalize(-vP))),2.);if(h21(floor(gl_FragCoord.xy))>.55+e*.5+.35*sin(vP.y*6.+uTime*4.))discard;o=vec4(vec3(.004,.002,.012)+vec3(.16,.07,.34)*e,1);return;}
-  o=vec4(fog(shade(vC.rgb*mix(.86+gr*.28,1.,step(.05,g)),N,N,vP,vL.x,vL.yzw,1.,.6,g*.42,0.)+vC.rgb*pow(1.-abs(dot(N,normalize(-vP))),3.)*(vL.x*.32+.03)*(.35+max(uSun.y,0.))*step(g,.05),vP),1);}`],
+  o=vec4(fog(shade(al,N,G0,vP,vL.x,vL.yzw,seam,wet,g*.42,0.)+al*pow(1.-abs(dot(N,V)),3.)*(vL.x*.32+.03)*(.35+max(uSun.y,0.))*step(g,.05),vP),1);}`],
  bodyDepth: Q => [HEAD(Q) + IVS + `void main(){vec4 q=vec4(aP,1);gl_Position=uVP*vec4(vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff,1);}`, HEAD(Q) + `void main(){}`],
  line: Q => [HEAD(Q) + `uniform mat4 uVP;uniform vec3 uOff;void main(){int i=gl_VertexID,e=i/2,a=e/4,k=e&3;vec3 p;float s=float(i&1);vec2 q=vec2(k&1,k>>1);p=a==0?vec3(s,q):a==1?vec3(q.x,s,q.y):vec3(q,s);gl_Position=uVP*vec4((p-.5)*1.004+.5+uOff,1);}`, HEAD(Q) + `out vec4 o;uniform vec3 uCol;void main(){o=vec4(uCol,1);}`],
  // glowing fissures that spread over a block while you dig it

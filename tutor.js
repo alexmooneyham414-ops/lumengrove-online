@@ -18,7 +18,7 @@ function startTutorial() {
     if (q >= 1 && t.talk <= 0) { if (t.n === 11) return t.end(); if (d) sound('make'); say(t.n + 1); }
   };
   t.skip = () => { if (t.n < 0) return; if (t.n === 9 && t.foe) t.foe.dead = true; if (t.n === 11) return t.end(); const n = t.n; if (n === 2) gain(7, Math.max(0, 4 - (S.inv[7] || 0))); if (n === 3 && !S.inv[11]) gain(11, 4); if (n === 5) gain(19, 8); if (n === 6 && !S.inv[68]) gain(68); say(n + 1); };
-  t.end = () => { t.stop(); toast('Tutorial done. Pick Wander to start your own world.', 7); pause(); };
+  t.end = () => { t.stop(); toast('Tutorial done. Here is what is in the menu.', 5); pause(); setTimeout(() => tour(0), 900); };
   t.stop = () => { voice.pause(); TUT = null; $('tut').hidden = true; pause(); const n = clamp(store.get('lumengrove.slot') || 1, 1, 5); started = false; loadWorld(n); };
   const go = setInterval(() => { if (TUT !== t) return clearInterval(go); if (spawn) { clearInterval(go); play('wander'); } }, 60); labels();
 }
