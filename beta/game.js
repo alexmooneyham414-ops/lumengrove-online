@@ -600,7 +600,7 @@ let ac, master; function sound(k, h = 1) {
 
 // ---------- loop, with automatic smoothness control ----------
 const stats = { vis: 0, ms: 16, cpu: 0, low: 0 }, hist = new Float32Array(180); let last = 0, acc = 0, cnt = 0, good = 0, cool = 2, hudT = 0, ceilS = 1, refresh = 60, hi = 0, fence = null, rafLast = 0; const gaps = [];
-const wantFps = () => Math.min(+opt.goalFps, refresh, opt.cap > 0 ? +opt.cap : 999);
+const wantFps = () => Math.min(PACE.lock || 999, +opt.goalFps, refresh, opt.cap > 0 ? +opt.cap : 999);
 function adapt(ms) {     // keeps the chosen frame rate by lowering sharpness first, then the preset
   acc += ms; cnt++; if (acc < 700) return; const m = acc / cnt, T0 = 1000 / wantFps(); acc = cnt = 0; if (cfg.rt) { slow = m > 1500 ? slow + 1 : 0; if (slow > 3) { slow = 0; usePreset('Balanced'); toast('Meltdown was too much for this machine, so it is back on Balanced', 6); } return; } if (!opt.auto || (cool -= .7) > 0) return;
   if (m > T0 * 1.17) { good = 0; cool = 1.4; if (scale > .87) { scale = Math.max(.85, scale - .075); ceilS = scale + .05; } else if (lowered < ORDER.length - 1 && ORDER.indexOf(base()) - lowered > 1) { lowered++; const p = PRESETS[ORDER[ORDER.indexOf(base()) - lowered]]; cfg = { ...opt, ...p, tex: cfg.tex, pixel: cfg.pixel, r: Math.min(cfg.r, p.r) }; scale = 1; ceilS = 1; cool = 3; applyGfx(); toast('Lowered the graphics to keep it smooth', 2.5); } else if (cfg.r > 4 && m > T0 * 1.4) { cfg.r--; applyGfx(); } else if (coarse && scale > .72) { scale -= .1; ceilS = scale + .05; } }
@@ -620,7 +620,7 @@ function pace(g) {
 }
 function beat(t) {
   requestAnimationFrame(beat); const g = t - rafLast; rafLast = t; if (g > 2 && g < 40) { gaps.push(g); if (gaps.length > 90) { gaps.sort((a, b) => a - b); const f = 1000 / gaps[20]; refresh = [60, 75, 90, 100, 120, 144, 165, 180, 240, 360].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); gaps.length = 0; } }
-  beatAt = performance.now(); if (!playing && t - last < 30) return; if (extra() && playing) { pace(g); sent = 1; tick(beatAt); if (!pumping && perBeat > 1) { pumping = true; pump.port2.postMessage(0); } return; } perBeat = 1; if (opt.cap !== 'screen' && t - last < 1000 / opt.cap - 2) return; tick(t);
+  if (PACE.beat(g)) { last = t; return; } beatAt = performance.now(); if (!playing && t - last < 30) return; if (extra() && playing) { pace(g); sent = 1; tick(beatAt); if (!pumping && perBeat > 1) { pumping = true; pump.port2.postMessage(0); } return; } perBeat = 1; if (opt.cap !== 'screen' && t - last < 1000 / opt.cap - 2) return; tick(t);
 }
 function tick(t) {
   const raw = t - last; last = t; if (raw > 400 || raw <= 0) return; if (document.hidden) return; const c0 = performance.now(); hist[hi = (hi + 1) % hist.length] = raw; if (idle) adapt(raw); dt = Math.min(raw / 1000, .05); if (stopT > 0) { stopT -= dt; dt *= .12; } now += dt; frame++;

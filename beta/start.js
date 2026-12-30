@@ -1,6 +1,6 @@
 // Starting a game: choose a mode, then alone or with friends. Journey also asks what you want to play. Pick several and
 // they follow each other. A game that is only paused goes straight on.
-const ACTS = [['quest', 'Quests', 'Follow the road, learn powers and raise a pet.'], ['raid', 'Guard a town', 'Keep the lamp lit through three waves.'], ['delve', 'Delve', 'A new maze every time, with a boss at the end.'], ['race', 'Kart race', 'Three laps around the track.'], ['rush', 'Boss rush', 'Eight bosses, one after the other.'], ['lamp', 'Capture the lamp', 'Steal their lamp. First to three.']];
+const ACTS = [['quest', 'Quests', 'Follow the road, learn powers and raise a pet.'], ['raid', 'Guard a town', 'Keep the lamp lit through five waves, then chase them off.'], ['delve', 'Delve', 'A new maze every time, with a boss at the end.'], ['race', 'Kart race', 'Three laps around the track.'], ['rush', 'Boss rush', 'Eight bosses, one after the other.'], ['lamp', 'Capture the lamp', 'Steal their lamp. First to three.']];
 const SM = { mode: '', multi: false, picks: [] }, hasSaga = !!$('goJourney'), LINE = { q: [], on: '', s: null, wait: 0, t: 0, T: null };
 function startPick(mode) {
   if (guest() || TUT) return go1(mode); if (started && (mode === 'journey' ? S.mode === 'wander' && S.saga : S.mode === mode && !(mode === 'wander' && S.saga))) return go1(mode); if (NET) return go1(mode);
