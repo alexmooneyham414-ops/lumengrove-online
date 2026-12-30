@@ -29,7 +29,7 @@ function cleanCos(o) {
   if (!o || typeof o !== 'object') return null; const num = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.round(clamp(v, a, b) * 50) / 50 : d; };
   const bx = (l, n) => (Array.isArray(l) ? l : []).filter(b => Array.isArray(b) && b.length >= 7).slice(0, n).map(b => [num(b[0], -1, 1, 0), num(b[1], -1, 1.2, 0), num(b[2], -1, 1, 0), num(b[3], .02, 1.2, .1), num(b[4], .02, 1.2, .1), num(b[5], .02, 1.2, .1), hex6(b[6], 'c0a080'), Math.round(clamp(+b[7] || 0, 0, 1.5) * 6) / 6]);
   const k = ['avatar', 'head', 'back'].includes(o.k) ? o.k : 'avatar', r = { k, n: String(o.n || 'My own').replace(/[<>|~]/g, '').trim().slice(0, 24) || 'My own', d: String(o.d || o.about || '').replace(/[<>|~]/g, '').slice(0, 90) };
-  if (k !== 'back') r.head = bx(o.head, 12); if (k !== 'head') r.back = bx(o.back, 10); if (k === 'avatar') { r.body = bx(o.body, 8); const c = o.c && typeof o.c === 'object' ? o.c : {}, D = ['b9764e', '33140f', '08050a', '2c3f8a', 'd9a33a', '7a2438', '3a3342', '17131c']; r.c = CPART.map((p, i) => hex6(Array.isArray(c) ? c[i] : c[p], D[i])); }
+  if (k !== 'back') r.head = bx(o.head, 16); if (k !== 'head') r.back = bx(o.back, 10); if (k === 'avatar') { r.body = bx(o.body, 10); const c = o.c && typeof o.c === 'object' ? o.c : {}, D = ['b9764e', '33140f', '08050a', '2c3f8a', 'd9a33a', '7a2438', '3a3342', '17131c']; r.c = CPART.map((p, i) => hex6(Array.isArray(c) ? c[i] : c[p], D[i])); }
   return k !== 'avatar' && !(r[k] || []).length || k === 'avatar' && !o.c && !r.head.length && !r.back.length ? null : r;
 }
 const b36 = v => Math.round(v * 50 + 60).toString(36).padStart(2, '0'), unb = s => (parseInt(s, 36) - 60) / 50, KS = 'ahb';

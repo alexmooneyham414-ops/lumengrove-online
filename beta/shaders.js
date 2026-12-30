@@ -166,7 +166,7 @@ void main(){vec2 gx=dFdx(vUV.xy)*.7,gy=dFdy(vUV.xy)*.7;vec3 cu=crisp(vUV);vec4 t
  body: Q => [HEAD(Q) + IVS + `out vec3 vP,vN;out vec4 vC,vL;out vec3 vO;void main(){vec4 q=vec4(aP,1);vec3 z=max(vec3(length(vec3(m0.x,m1.x,m2.x)),length(vec3(m0.y,m1.y,m2.y)),length(vec3(m0.z,m1.z,m2.z))),vec3(1e-4));vO=aP*z;vec3 n=aN/(z*z);vP=vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff;vN=vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n));vC=aC;vL=aL;gl_Position=uVP*vec4(vP,1);}`,
   HEAD(Q) + ENV + SHADOW + RAYS + SHADE + `in vec3 vP,vN;in vec4 vC,vL;in vec3 vO;out vec4 o;void main(){vec3 N=normalize(vN);float gr=vn(vO.xy*17.+vO.z*11.)*.6+vn(vO.zy*43.+vO.x*31.)*.4;float g=max(vC.a,0.);
   if(vC.a<0.){float e=pow(1.-abs(dot(N,normalize(-vP))),2.);if(h21(floor(gl_FragCoord.xy))>.55+e*.5+.35*sin(vP.y*6.+uTime*4.))discard;o=vec4(vec3(.004,.002,.012)+vec3(.16,.07,.34)*e,1);return;}
-  o=vec4(fog(shade(vC.rgb*mix(.72+gr*.56,1.,step(.05,g)),N,N,vP,vL.x,vL.yzw,1.,.6,g*.42,0.),vP),1);}`],
+  o=vec4(fog(shade(vC.rgb*mix(.86+gr*.28,1.,step(.05,g)),N,N,vP,vL.x,vL.yzw,1.,.6,g*.42,0.)+vC.rgb*pow(1.-abs(dot(N,normalize(-vP))),3.)*(vL.x*.32+.03)*(.35+max(uSun.y,0.))*step(g,.05),vP),1);}`],
  bodyDepth: Q => [HEAD(Q) + IVS + `void main(){vec4 q=vec4(aP,1);gl_Position=uVP*vec4(vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff,1);}`, HEAD(Q) + `void main(){}`],
  line: Q => [HEAD(Q) + `uniform mat4 uVP;uniform vec3 uOff;void main(){int i=gl_VertexID,e=i/2,a=e/4,k=e&3;vec3 p;float s=float(i&1);vec2 q=vec2(k&1,k>>1);p=a==0?vec3(s,q):a==1?vec3(q.x,s,q.y):vec3(q,s);gl_Position=uVP*vec4((p-.5)*1.004+.5+uOff,1);}`, HEAD(Q) + `out vec4 o;uniform vec3 uCol;void main(){o=vec4(uCol,1);}`],
  // glowing fissures that spread over a block while you dig it
