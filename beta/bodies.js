@@ -30,7 +30,7 @@ function bendBox(X, raw, o, B, l, s, c, g, L) {
   const cy = Math.cos(ya), ny = Math.sin(ya), cp = Math.cos(pa), np = Math.sin(pa), cr = Math.cos(ra), nr = Math.sin(ra), fr = fall ? Math.sin(fall * 1.5708) * 1.52 : 0, cf = Math.cos(fr), nf = Math.sin(fr);
   const turn = (v, a, b, d) => { let X1 = a * cy + d * ny, Z1 = d * cy - a * ny, Y1 = b * cp - Z1 * np; Z1 = Z1 * cp + b * np; let X2 = X1 * cr + Y1 * nr; Y1 = Y1 * cr - X1 * nr; if (fr) { const t = X2 * cf + Y1 * nf; Y1 = Y1 * cf - X2 * nf; X2 = t; } v[0] = X2 * c0 + Z1 * s0; v[1] = Y1; v[2] = Z1 * c0 - X2 * s0; };
   turn(bO, x * sx * gr, y * sy * gr, z * sx * gr); bO[0] += p[0]; bO[1] += p[1] + (fr ? nf * W * .3 * gr : 0); bO[2] += p[2];
-  for (let i = 0; i < 3; i++) { const v = B[i], n = v[1] * v[1]; bS[i] = s[i] * (sy * n + sx * (1 - n)) * gr; turn(bR[i], v[0] * c0 - v[2] * s0, v[1], v[0] * s0 + v[2] * c0); } raw(bO, bR, bL, bS, c, g, L);
+  for (let i = 0; i < 3; i++) { const v = B[i], n = v[1] * v[1]; bS[i] = s[i] * (sy * n + sx * (1 - n)) * gr; turn(bR[i], v[0] * c0 - v[2] * s0, v[1], v[0] * s0 + v[2] * c0); } alive = cfg.plain ? 0 : 4; raw(bO, bR, bL, bS, c, g, L); alive = 0;
 }
 // the fallen topple over and shrink away instead of blinking out
 let fallen = [], hereWas = [];

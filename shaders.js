@@ -142,7 +142,12 @@ const vec2 UV[4]=vec2[](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,1));`;
 const FULL = Q => HEAD(Q) + `out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0,1);}`;
 const IVS = `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 m0; layout(location=3) in vec4 m1; layout(location=4) in vec4 m2; layout(location=5) in vec4 aC; layout(location=6) in vec4 aL;
-uniform mat4 uVP; uniform vec3 uOff;`;
+uniform mat4 uVP; uniform vec3 uOff;
+// living parts swell like muscle and round off like bone. Things that were made keep their edges
+void grow(out vec3 p,out vec3 n,vec3 z){p=aP;n=aN;if(aL.x<2.)return;vec3 u=aP*2.,r=normalize(u);float lo=min(z.x,min(z.y,z.z)),hi=max(z.x,max(z.y,z.z)),mi=z.x+z.y+z.z-lo-hi,lg=smoothstep(1.25,2.2,hi/mi);vec3 a=step(vec3(hi*.98),z);
+ // long parts stay long and round off around their length, so joints run into each other
+ float t=dot(u*a,vec3(1))/max(dot(a,vec3(1)),1.),k=mix(.42,.6,lg);vec3 c=normalize(u*(1.-a)+1e-5)*min(1.,length(u*(1.-a))),v=mix(r,mix(c*(1.-.12*t*t),u,a),lg);
+ p=mix(u,v,k)*.5*mix(vec3(1.13),mix(vec3(1.06),vec3(1.1),a),lg);p*=mix(vec3(1.+.08*lg*cos(t*2.6+.5)),vec3(1),a);vec3 q=aP*z*5.+vec3(m0.x,m1.y,m2.z)*.0;p+=aN*lo/max(z,vec3(1e-4))*.02*(sin(q.x+q.y*1.7)+sin(q.y*1.3-q.z*1.9));n=normalize(mix(aN,mix(r,normalize(mix(c,r,.3)),lg),k*1.1));}`;
 return {
  FULL,
  terrain: Q => [HEAD(Q) + `uniform vec3 uCam;uniform float uTime;` + CVS + WIND + `
@@ -163,7 +168,7 @@ void main(){vec2 gx=dFdx(vUV.xy)*.7,gy=dFdy(vUV.xy)*.7;vec3 cu=crisp(vUV);vec4 t
  o=vec4(fog(shade(t.rgb,N,vN,vP,vL.w,vL.xyz,vAO,m.z,m.w,vThin*.8),vP),1);}`],
  depth: Q => [HEAD(Q) + `uniform vec3 uCam;uniform float uTime;` + CVS + WIND + `out vec3 vUV;void main(){vec3 p=aP.xyz/64.+uOff;p+=sway(p,aL.w);vUV=vec3(UV[int(aA.w+.5)],aA.x);gl_Position=uVP*vec4(p,1);gl_Position.z=max(gl_Position.z,-1.);}`,
   HEAD(Q) + `in vec3 vUV;uniform sampler2DArray uAlb;uniform float uCut;void main(){if(uCut>.5&&texture(uAlb,vUV).a<.42)discard;}`],
- body: Q => [HEAD(Q) + IVS + `out vec3 vP,vN;out vec4 vC,vL;out vec3 vO;void main(){vec4 q=vec4(aP,1);vec3 z=max(vec3(length(vec3(m0.x,m1.x,m2.x)),length(vec3(m0.y,m1.y,m2.y)),length(vec3(m0.z,m1.z,m2.z))),vec3(1e-4));vO=aP*z;vec3 n=aN/(z*z);vP=vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff;vN=vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n));vC=aC;vL=aL;gl_Position=uVP*vec4(vP,1);}`,
+ body: Q => [HEAD(Q) + IVS + `out vec3 vP,vN;out vec4 vC,vL;out vec3 vO;void main(){vec3 z=max(vec3(length(vec3(m0.x,m1.x,m2.x)),length(vec3(m0.y,m1.y,m2.y)),length(vec3(m0.z,m1.z,m2.z))),vec3(1e-4)),p0,n0;grow(p0,n0,z);vec4 q=vec4(p0,1);vO=p0*z;vec3 n=n0/(z*z);vP=vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff;vN=vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n));vC=aC;vL=aL;if(vL.x>2.)vL.x-=4.;gl_Position=uVP*vec4(vP,1);}`,
   HEAD(Q) + ENV + SHADOW + RAYS + SHADE + `in vec3 vP,vN;in vec4 vC,vL;in vec3 vO;out vec4 o;void main(){vec3 N=normalize(vN);float g=max(vC.a,0.),gr=vn(vO.xy*17.+vO.z*11.)*.6+vn(vO.zy*43.+vO.x*31.)*.4,wet=.6,seam=1.;vec3 al=vC.rgb*mix(.9+gr*.2,1.,step(.05,g)),V=normalize(-vP),G0=N;
 #if !PLAIN
   // up close: fine grain with real relief, uneven colour, and soft shade underneath, so nothing looks like flat paint
@@ -174,7 +179,7 @@ void main(){vec2 gx=dFdx(vUV.xy)*.7,gy=dFdy(vUV.xy)*.7;vec3 cu=crisp(vUV);vec4 t
   
   if(vC.a<0.){float e=pow(1.-abs(dot(N,normalize(-vP))),2.);if(h21(floor(gl_FragCoord.xy))>.55+e*.5+.35*sin(vP.y*6.+uTime*4.))discard;o=vec4(vec3(.004,.002,.012)+vec3(.16,.07,.34)*e,1);return;}
   o=vec4(fog(shade(al,N,G0,vP,vL.x,vL.yzw,seam,wet,g*.42,0.)+al*pow(1.-abs(dot(N,V)),3.)*(vL.x*.32+.03)*(.35+max(uSun.y,0.))*step(g,.05),vP),1);}`],
- bodyDepth: Q => [HEAD(Q) + IVS + `void main(){vec4 q=vec4(aP,1);gl_Position=uVP*vec4(vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff,1);}`, HEAD(Q) + `void main(){}`],
+ bodyDepth: Q => [HEAD(Q) + IVS + `void main(){vec3 z=max(vec3(length(vec3(m0.x,m1.x,m2.x)),length(vec3(m0.y,m1.y,m2.y)),length(vec3(m0.z,m1.z,m2.z))),vec3(1e-4)),p0,n0;grow(p0,n0,z);vec4 q=vec4(p0,1);gl_Position=uVP*vec4(vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff,1);}`, HEAD(Q) + `void main(){}`],
  line: Q => [HEAD(Q) + `uniform mat4 uVP;uniform vec3 uOff;void main(){int i=gl_VertexID,e=i/2,a=e/4,k=e&3;vec3 p;float s=float(i&1);vec2 q=vec2(k&1,k>>1);p=a==0?vec3(s,q):a==1?vec3(q.x,s,q.y):vec3(q,s);gl_Position=uVP*vec4((p-.5)*1.004+.5+uOff,1);}`, HEAD(Q) + `out vec4 o;uniform vec3 uCol;void main(){o=vec4(uCol,1);}`],
  // glowing fissures that spread over a block while you dig it
  crack: Q => [HEAD(Q) + `uniform mat4 uVP;uniform vec3 uOff;out vec3 vC;flat out int vF;const vec2 K[6]=vec2[](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));void main(){int f=gl_VertexID/6;vec2 q=K[gl_VertexID%6];float s=float(f&1);vC=f<2?vec3(s,q):f<4?vec3(q.x,s,q.y):vec3(q,s);vF=f/2;gl_Position=uVP*vec4((vC-.5)*1.006+.5+uOff,1);}`,
