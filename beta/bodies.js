@@ -3,7 +3,7 @@
 // rocks back when it is hit, breathes, and turns its head to look at you. All of it is laid over the pose it already has.
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), sm3 = (v, a, b) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
 const spr = (s, to, w, z, h) => { s[1] += ((to - s[0]) * w * w - 2 * z * w * s[1]) * h; s[0] += s[1] * h; };
-const FOUR = { stag: 1, hound: 1, moss: 1, lurker: 0, rime: 1, gnash: 1, skit: 1, shard: 1 }, STIFF = { all: 1, sun: 1, wyrm: 1, choir: 1, jelly: 1 };
+const FOUR = { stag: 1, hound: 1, bram: 1, clod: 1, moss: 1, lurker: 0, rime: 1, gnash: 1, skit: 1, shard: 1 }, STIFF = { all: 1, sun: 1, wyrm: 1, choir: 1, jelly: 1, kite: 1 };
 // how fast the legs go for each block walked, so feet stay where they are put
 const strideOf = m => { const D = MOBS[m.k], k = m.k === 'moss' ? 3 : m.k === 'skit' ? 3.4 : Math.min(3.6, Math.max(.9, 2.85 / ((D.m || 1) * .92))); return k / Math.max(.45, Math.min(1, m.go || 0)); };
 function bodyOf(m) {
@@ -35,8 +35,8 @@ function bendBox(X, raw, o, B, l, s, c, g, L) {
 // the fallen topple over and shrink away instead of blinking out
 let fallen = [], hereWas = [];
 function stepFallen() {
-  const now1 = new Set(mobs); for (const m of hereWas) if (!now1.has(m) && !m.show && !MOBS[m.k].folk && (m.hp <= 0 || guest() && m.flash > .15) && fallen.length < 14 && Math.hypot(m.p[0] - cam[0], m.p[2] - cam[2]) < 40) { m.fall = .001; m.atk = 0; m.ice = 0; fallen.push(m); } hereWas = mobs.slice();
-  for (const m of fallen) { const big = MOBS[m.k].boss ? 1.9 : MOBS[m.k].mini ? 1.4 : .85; m.fall += dt / big; m.flash = Math.max(0, (m.flash || 0) - dt * 5); m.go = Math.max(0, (m.go || 0) - dt * 4); const g = groundY(...m.p); if (g !== null && m.p[1] > g) m.p[1] = Math.max(g, m.p[1] - dt * 7); } fallen = fallen.filter(m => m.fall < 1.25);
+  const now1 = new Set(mobs); for (const m of hereWas) if (!now1.has(m) && !m.show && !MOBS[m.k].folk && (m.hp <= 0 || guest() && m.flash > .15) && fallen.length < 14 && Math.hypot(m.p[0] - cam[0], m.p[2] - cam[2]) < 40) { m.atk = 0; m.ice = 0; if (!CRUM.start(m)) { m.fall = .001; fallen.push(m); } } hereWas = mobs.slice();
+  for (const m of fallen) { const big = MOBS[m.k].boss ? 1.9 : MOBS[m.k].mini ? 1.4 : .85; m.fall += dt / big; m.flash = Math.max(0, (m.flash || 0) - dt * 5); m.go = Math.max(0, (m.go || 0) - dt * 4); const g = groundY(...m.p); if (g !== null && m.p[1] > g) m.p[1] = Math.max(g, m.p[1] - dt * 7); } fallen = fallen.filter(m => m.fall < 1.25); CRUM.step(); CRUM.draw();
 }
 // ---------- the same for people: cloak, scarf and hair hang from springs, eyes blink and glance about ----------
 function figure(P0) {

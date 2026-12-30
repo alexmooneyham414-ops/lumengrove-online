@@ -24,6 +24,8 @@ const NOTES = [
     ['Your light is your health', 'It comes back slowly by itself, and faster in bright places.'],
     ['Food', 'Hold food and right click to eat. Peaceful creatures drop food too.'],
     ['Night', 'More foes come out in the dark. Put torches around your home.'],
+    ['Daytime', 'Three creatures hunt by day. A Bramblecat hides as a bush, a Sunkite dives from the sky, and a Clodback curls up and rolls at you.'],
+    ['Sneaking', 'Foes must see you first. Go around behind them, or put a wall between you, and they lose track of you.'],
     ['Where you wake up', 'Press E, then Wake up here. If your light goes out, you can start again from that spot.']]],
   ['Fighting', [
     ['Reach', 'The dot in the middle turns gold when your weapon can reach. If it is white, step closer.'],
