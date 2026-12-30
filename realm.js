@@ -31,7 +31,7 @@ function stepWx() {
 
 // ---------- lumens and achievements ----------
 const LUM = Object.assign({ v: 0, got: {}, all: 0, gift: 0 }, store.get('lumengrove.lum') || {}); if (!LUM.got || typeof LUM.got !== 'object') LUM.got = {}; LUM.v = Math.max(0, Math.floor(+LUM.v) || 0);
-const keepLum = () => store.set('lumengrove.lum', LUM); function pay(n, quiet) { n = Math.floor(n); LUM.v += n; LUM.all += Math.max(0, n); keepLum(); $('lum').textContent = LUM.v; if (!quiet) toast(`+${n} lumens`, 1.4); }
+const keepLum = () => store.set('lumengrove.lum', LUM); function pay(n, quiet) { n = Math.floor(n); LUM.v += n; LUM.all += Math.max(0, n); keepLum(); $('lum').textContent = LUM.v; pop('lum'); if (!quiet) toast(`+${n} lumens`, 1.4); }
 const wan = () => S.mode === 'wander', sum = (o, l) => l.reduce((a, i) => a + ((o || {})[i] || 0), 0), madeAny = l => l.some(i => S.made[i]) ? 1 : 0, wearAll = t => wornTiers().filter(q => q === t).length;
 const ACH = [
   ['log', 'First swing', 'Dig up a palewood log', 10, () => S.dug[7], 1], ['plank', 'Carpenter', 'Make palewood planks', 10, () => S.made[11], 1], ['wick', 'Light keeper', 'Place 5 torches', 15, () => S.wicks, 5], ['wick2', 'Night lamp', 'Place 50 torches', 60, () => S.wicks, 50],
@@ -84,10 +84,12 @@ const DAY = 864e5, kicked = new Map(), kickedTill = id => kicked.get(id) || 0, k
 function doCmd(a, host) {
   const [t, x, y, z] = a; if (t === 'say') $('shout').replaceChildren(el('b', '', host ? 'Owner' : 'Host'), el('span', '', String(x || '').slice(0, 90))), $('shout').classList.add('on'), shoutT = 7, sound('make');
   if (t === 'pay') { const n = clamp(+x | 0, 0, 1000); pay(n, true); toast(`A gift for everyone: ${n} lumens`, 5); sound('make'); }
+  if (t === 'parts') { const n = clamp(+x | 0, 0, 500); EMB.parts(n); toast(`A gift for everyone: ${n} racing parts`, 5); sound('make'); }
   if (t === 'item') { const id = +x | 0, n = clamp(+y | 0, 1, 64); if (GIFTS.some(g => g[0] === id) && S.mode === 'wander') { gain(id, n); toast(`A gift for everyone: ${n} ${BLOCKS[id].n}`, 5); sound('make'); } }
   if (t === 'drop' && x === DEV && BLOCKS[+y | 0] && BLOCKS[+y | 0].eat && S.mode === 'wander') { gain(+y | 0, clamp(+z | 0, 1, 4)); toast(`+${clamp(+z | 0, 1, 4)} ${BLOCKS[+y | 0].n}`, 2); }
+  if (t === 'tale' && !host && guest()) taleFor(x, +y);
   if (t === 'to' && x === DEV) { const p = [+y, +z, +a[4]]; if (p.every(Number.isFinite) && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4) { if (P.ride) mount(0); P.hook = null; P.pos = [p[0], clamp(p[1], 1, CH + 40) + .2, p[2]]; P.vel = [0, 0, 0]; P.inv = 3; TRIP.fix = 1; sound('zap'); toast(host ? 'The owner moved you' : 'The host moved you', 3); } }
-  if (t === 'heal') { S.glow = 100; toast('Your light is full again', 3); } if (t === 'here') { const p = [+x, +y, +z]; if (p.every(Number.isFinite) && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4) { if (P.ride) P.ride = 0; P.pos = [p[0] + Math.random() * 3 - 1.5, clamp(p[1], 1, CH + 40) + .3, p[2] + Math.random() * 3 - 1.5]; P.vel = [0, 0, 0]; P.inv = 2; toast('You were brought here', 3); } }
+  if (t === 'race' && guest()) EMB.join(String(x || '')); if (t === 'heal') { S.glow = 100; toast('Your light is full again', 3); } if (t === 'here') { const p = [+x, +y, +z]; if (p.every(Number.isFinite) && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4) { if (P.ride) P.ride = 0; P.pos = [p[0] + Math.random() * 3 - 1.5, clamp(p[1], 1, CH + 40) + .3, p[2] + Math.random() * 3 - 1.5]; P.vel = [0, 0, 0]; P.inv = 2; toast('You were brought here', 3); } }
 }
 let shoutT = 0;
 const GIFTS = [[27, 16], [62, 3], [57, 5], [58, 3], [51, 2]];
@@ -124,7 +126,7 @@ const REALM = {
     const m = el('input'); m.type = 'text'; m.maxLength = 90; m.placeholder = 'Say something to everyone'; m.setAttribute('aria-label', 'Message'); m.id = 'ownMsg';
     box.replaceChildren(el('div', 'ownW', null, el('div', 'row scope', null, btn1('My world', () => { OWN.all = false; drawOwner(); }, !all), btn1('Everyone, everywhere', () => { OWN.all = true; drawOwner(); }, all)), el('p', '', all ? 'Reaches every player of the beta on the website, in any world.' : 'Reaches you and the friends in your world.'),
       el('h3', '', 'Storms and events'), el('div', 'row evs', null, ...Object.entries(EVENTS).map(([k, e]) => { const b = btn1(e[0], go(e[0] + ' started', () => startWx(k, e[1]), d => { d.k = k; d.e = Date.now(); d.u = Date.now() + (e[1] + 60) * 1000; })); b.dataset.k = k; return b; }), btn1('Clear the sky', go('The sky is clear', () => { WX.k = ''; }, d => { d.k = ''; d.u = 0; }))),
-      el('h3', '', 'Gifts'), el('div', 'row', null, ...[50, 200, 1000].map(n => btn1(`${n} lumens`, go(`${n} lumens given`, ...cmd(['pay', n])))), ...GIFTS.map(([id, n]) => btn1(`${n} ${BLOCKS[id].n}`, go('Gift sent', ...cmd(['item', id, n])))), btn1('Fill everyone\'s light', go('Light filled', ...cmd(['heal'])))),
+      el('h3', '', 'Gifts'), el('div', 'row', null, ...[50, 200, 1000].map(n => btn1(`${n} lumens`, go(`${n} lumens given`, ...cmd(['pay', n])))), ...[20, 100].map(n => btn1(`${n} racing parts`, go(`${n} racing parts given`, ...cmd(['parts', n])))), ...GIFTS.map(([id, n]) => btn1(`${n} ${BLOCKS[id].n}`, go('Gift sent', ...cmd(['item', id, n])))), btn1('Fill everyone\'s light', go('Light filled', ...cmd(['heal'])))),
       el('h3', '', 'Message'), el('div', 'row', null, m, btn1('Send', () => { const s = m.value.replace(/[~|]/g, ' ').trim(); if (s) go('Message sent', ...cmd(['say', s]))(); })), ...(room && !all ? [el('div', 'row', null, btn1('Bring everyone to me', () => { NET.order(['here', ...P.pos.map(v => v.toFixed(1))]); ownSay('Everyone is on their way to you.'); }))] : [])));
   },
   ply(box, btn1) {

@@ -6,7 +6,7 @@
   const oops = (code, text) => Object.assign(Error(text), { code, text }), T = () => performance.now(), wait = ms => new Promise(r => setTimeout(r, ms));
   const CANT = 'Could not reach the meeting server. Check your internet. Some school and work networks block it.', NONE = 'No game found with that code. Check it with your friend, and make sure they are hosting now.', FULL = 'That game is full.', DIRECT = 'Found the game, but could not connect to it. One of your networks is blocking direct connections. Try another network, such as a phone hotspot.';
   // only short text and numbers in known fields get through, whoever sends them
-  const FIELDS = { i: 16, z: 120, x: 500, o: 0, p: 200, n: 40, l: 80, u: 1300, g: 20, q: 2600, k: 0, h: 0, w: 600, m: 3800, b: 900, f: 1200, a: 2800, s: 500, d: 520, e: 1500, c: 3800 }, FRIEND = ['i', 'z', 'o', 'p', 'n', 'l', 'u', 'g'];
+  const FIELDS = { i: 16, z: 120, x: 500, o: 0, p: 200, n: 40, l: 80, u: 1300, g: 20, j: 60, q: 2600, k: 0, h: 0, w: 600, m: 3800, b: 900, f: 1200, y: 900, a: 2800, s: 500, d: 520, e: 1500, c: 3800 }, FRIEND = ['i', 'z', 'o', 'p', 'n', 'l', 'u', 'g', 'j'];
   const clean = (o, keys) => { const r = {}; if (o && typeof o === 'object') for (const k of keys) { const v = o[k]; if (typeof v === 'number' && Number.isFinite(v) || typeof v === 'string' && FIELDS[k] && v.length <= FIELDS[k]) r[k] = v; } return r; };
   const broker = id => new Promise((ok, no) => { const p = new Peer(id, OPT), t = setTimeout(() => { p.destroy(); no(oops('offline', CANT)); }, 15000); p.once('open', () => { clearTimeout(t); ok(p); }); p.on('error', e => { if (p.open) return; clearTimeout(t); p.destroy(); no(oops(e.type, e.type === 'unavailable-id' ? 'That code is taken. Try again.' : CANT)); }); });
   const key = rnd();   // tells the host that a returning player is the same one
@@ -40,7 +40,7 @@
         c.on('data', m => { if (!m || typeof m !== 'object' || over) return; heard = T(); if (m.full) { fatal = oops('full', FULL); return; }
           if (typeof m.you === 'string' && line !== c) { line = c; my = m.you.slice(0, 8); up = true; put(my, { ...mine }); clearInterval(t); return ok(true); } if (line !== c) return;
           if (m.bye) { all.delete('host'); over = true; return; } if (typeof m.gone === 'string') return void all.delete(m.gone);
-          if (m.s) put('host', clean(m.s, Object.keys(FIELDS))); if (Array.isArray(m.o)) for (const x of m.o.slice(0, MOST)) if (Array.isArray(x) && /^g\d{1,5}$/.test(x[0]) && x[0] !== my) { const was = all.get(x[0]); if (x[2] && !was) continue; put(x[0], x[2] ? { ...was.presence, ...clean(x[1], ['p']) } : clean(x[1], FRIEND)); } });
+          if (m.s) put('host', clean(m.s, Object.keys(FIELDS))); if (Array.isArray(m.o)) for (const x of m.o.slice(0, MOST)) if (Array.isArray(x) && /^g\d{1,5}$/.test(x[0]) && x[0] !== my) { const was = all.get(x[0]); if (x[2] && !was) continue; put(x[0], x[2] ? { ...was.presence, ...clean(x[1], ['p', 'j']) } : clean(x[1], FRIEND)); } });
         c.on('close', () => { if (line === c) again(); }); c.on('error', () => {}); });
     }
     async function again() {   // the line to the host dropped: keep trying, then give up
@@ -51,7 +51,7 @@
     const watch = setInterval(() => { const t = T(); if (host) { for (const l of [...links.values()]) if (t - l.t > 9000) drop(l); } else if (up && line && t - heard > 6000) again(); }, 1000);
     function flush() { put(my, { ...mine }); if (!host) { if (line) say(line, { s: mine }); return; } tick++;
       // a small room gets everything often. In a big one, names and looks go out about twice a second and only positions in between.
-      const big = links.size > 9, gap = big ? 3 : 2, full = !big || tick % 30 < 3, due = tick % gap === 0, o = !due ? null : [...links.keys()].map(n => [n, all.get(n)]).filter(x => x[1]).map(([n, p]) => full ? [n, clean(p.presence, FRIEND)] : [n, clean(p.presence, ['p']), 1]); let i = 0;
+      const big = links.size > 9, gap = big ? 3 : 2, full = !big || tick % 30 < 3, due = tick % gap === 0, o = !due ? null : [...links.keys()].map(n => [n, all.get(n)]).filter(x => x[1]).map(([n, p]) => full ? [n, clean(p.presence, FRIEND)] : [n, clean(p.presence, ['p', 'j']), 1]); let i = 0;
       for (const l of links.values()) { if (big && (tick + i++) % 2 && !due) continue; say(l.c, { s: mine, o: o ? o.filter(x => x[0] !== l.n) : undefined }); } }
     const bye = () => { if (host) for (const l of links.values()) say(l.c, { bye: 1 }); else if (line) say(line, { bye: 1 }); }; addEventListener('pagehide', bye);
     return {

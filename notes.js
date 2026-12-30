@@ -7,6 +7,7 @@ const NOTES = [
     ['Build', 'Every block, flying, and no danger. Good for trying things out.', 'goBuild'],
     ['Sandbox', 'Real physics. Call creatures, cars, bombs and buildings, then push, cut or blow them up.', 'openYard'],
     ['Friends', 'Put in your name, then join a public server, host your own, or type a friend\'s code.', 'openFriends'],
+    ['Racing', 'Its own game: a garage, cars to upgrade, and rivals as good or bad as you like.', 'openRace'],
     ['Mods', 'Add weapons, vehicles and rules. Make your own, or ask the AI to make one.', 'openMods'],
     ['Shop', 'Spend lumens on ores, characters and things to wear. Achievements are here too.', 'openShop'],
     ['Your look', 'Change your skin, hair, clothes and colours. It is saved for next time.', 'openLook'],
@@ -50,6 +51,16 @@ const NOTES = [
     ['Play with a friend', 'One of you hosts and reads out the code. The other types it in under Join a friend.'],
     ['Keep it open', 'The world runs on the host\'s computer, so it closes when the host leaves.'],
     ['Fight each other', 'Host PvP. The first to 10 knockouts wins.']]],
+  ['Sandbox with friends', [
+    ['Host', 'Open Sandbox. Under Play together, type your name and press Host. Then send the code or the link.'],
+    ['Join', 'Open Sandbox, type the code and press Join. Up to six can play.']]],
+  ['Racing', [
+    ['Drive', 'W is gas, S is brake, A and D steer, Space is the handbrake.'],
+    ['Cameras', 'Press C to change the view. There are six.'],
+    ['Stuck?', 'Press R and you are put back on the road.'],
+    ['Stay on the track', 'Too far off the road for too long, and parts shake loose. Get back when the warning shows.'],
+    ['Get faster', 'Finish races to earn parts. Spend them on the engine, tyres, springs and more.'],
+    ['Rivals', 'In the garage press Race. Choose how many, how good, and how big they are.']]],
   ['Map', [
     ['Open the map', 'Press Tab, or click the small map in the corner. Tab closes it again.'],
     ['Move it', 'Drag it. Roll the mouse wheel, or pinch, to zoom.'],

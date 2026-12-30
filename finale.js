@@ -1,5 +1,5 @@
 // The finish: when somebody falls their light lifts out, winds upward and streams into whoever won.
-let stopT = 0; const FIN = { n: 0, t: 0 };
+const FIN = { n: 0, t: 0 };
 function finale(p, H, W, c, big, mine, what) {
   // the light is a deep version of its own colour, with a second warmer one mixed in
   { const hi = Math.max(...c), lo = Math.min(...c); c = c.map(v => ((v - lo) / Math.max(.12, hi - lo) * .88 + .12) * .9); } const c2 = [1, .56, .13];

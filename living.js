@@ -38,7 +38,7 @@ function oddAt(cx, cz) { if (oddHash(cx, cz, 1) > .66) return null; const o = { 
 let odds = [], oddCell = '', oddW = 0, oddIn = null, oddSaid = '';
 function oddGround(o) { const c = chunkAt(Math.floor(o.x), Math.floor(o.z)); if (!c || !c.B) return null; const q = oddY.get(o.id); if (q !== undefined && !solid(Math.floor(o.x), q, Math.floor(o.z))) return q; let y = CH - 2; while (y > 1 && !(solid(Math.floor(o.x), y, Math.floor(o.z)) || block(Math.floor(o.x), y, Math.floor(o.z)) === 12)) y--; oddY.set(o.id, y + 1); return y + 1; }
 function stepOdd() {
-  WXS.og = 1; if (!S || !spawn || TUT || inHollow(P.pos)) { odds = []; oddCell = ''; oddIn = null; oddW = Math.max(0, oddW - dt * 2); return; }
+  WXS.og = 1; if (!S || !spawn || TUT || inHollow(P.pos) || inDelve(P.pos) || inParty(P.pos)) { odds = []; oddCell = ''; oddIn = null; oddW = Math.max(0, oddW - dt * 2); return; }
   const cx = Math.floor(P.pos[0] / 192), cz = Math.floor(P.pos[2] / 192), key = cx + ',' + cz + ',' + S.seed; if (key !== oddCell) { oddCell = key; oddY.clear(); odds = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const o = oddAt(cx + a, cz + b); if (o) odds.push(o); } }
   let near = null, nd = 1e9; for (const o of odds) { o.d = Math.hypot(o.x - P.pos[0], o.z - P.pos[2]); if (o.d < nd) { nd = o.d; near = o; } } odds.sort((a, b) => a.d - b.d); const inside = near && nd < ODDR; if (inside) oddIn = near; oddW = clamp(oddW + (inside ? dt : -dt) * 1.6, 0, 1); if (!oddW) oddIn = null;
   if (inside && playing && oddSaid !== near.id) { oddSaid = near.id; const o = ODD[near.k]; toast(`${o.n}. ${o.d}`, 5); sound('zap'); S.odd ||= {}; if (!S.odd[near.k]) { S.odd[near.k] = 1; dirtySave = true; } } if (!inside && nd > ODDR + 12) oddSaid = '';

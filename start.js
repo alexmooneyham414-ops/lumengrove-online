@@ -1,6 +1,6 @@
 // Starting a game: choose a mode, then alone or with friends. Journey also asks what you want to play. Pick several and
 // they follow each other. A game that is only paused goes straight on.
-const ACTS = [['quest', 'Quests', 'Follow the road, learn powers and raise a pet.'], ['raid', 'Guard a town', 'Keep the lamp lit through three waves.'], ['delve', 'Delve', 'A new maze every time, with a boss at the end.'], ['race', 'Kart race', 'Three laps around the track.'], ['rush', 'Boss rush', 'Eight bosses, one after the other.'], ['lamp', 'Capture the lamp', 'Steal their lamp. First to three.']];
+const ACTS = [['quest', 'Quests', 'Follow the road, learn powers and raise a pet.'], ['raid', 'Guard a town', 'Keep the lamp lit through five waves, then chase them off.'], ['delve', 'Delve', 'A new maze every time, with a boss at the end.'], ['race', 'Racing', 'Real driving through the canyon, against the clock.'], ['rush', 'Boss rush', 'Eight bosses, one after the other.'], ['lamp', 'Capture the lamp', 'Steal their lamp. First to three.']];
 const SM = { mode: '', multi: false, picks: [] }, hasSaga = !!$('goJourney'), LINE = { q: [], on: '', s: null, wait: 0, t: 0, T: null };
 function startPick(mode) {
   if (guest() || TUT) return go1(mode); if (started && (mode === 'journey' ? S.mode === 'wander' && S.saga : S.mode === mode && !(mode === 'wander' && S.saga))) return go1(mode); if (NET) return go1(mode);
@@ -27,7 +27,7 @@ $('goWander').onclick = () => startPick('wander'); $('goBuild').onclick = () => 
 
 // ---------- one activity after another ----------
 if (hasSaga) {
-  const name = k => (ACTS.find(a => a[0] === k) || [])[1], busy = k => k === 'raid' ? RAID.on : k === 'delve' ? DEL.on : PAR.on;
+  const name = k => (ACTS.find(a => a[0] === k) || [])[1], busy = k => k === 'raid' ? RAID.on : k === 'delve' ? DEL.on : k === 'race' ? EMB.on : PAR.on;
   // the way to a town: go there first, wait for the ground to arrive, then take everybody along
   const toTown = dt1 => {
     LINE.t += dt1; if (LINE.t > 25) { LINE.T = null; STO.run = null; LINE.on = ''; LINE.wait = 1; toast('No town could be found, so that one is skipped', 3); return; }
@@ -41,7 +41,7 @@ if (hasSaga) {
     watchCh(); if (LINE.on === 'way') return toTown(.25); if (LINE.on === 'tale') return;
     if (LINE.on) { if (busy(LINE.on)) return; const k = LINE.on, later = () => { LINE.on = ''; LINE.wait = 2; if (LINE.q.length) toast(`Next: ${name(LINE.q[0])}`, 4); }; if ((LINE.calm = (LINE.calm || 0) + .25) < 3) return; LINE.calm = 0; LINE.on = 'tale'; return closeCh(k, () => openCh(k, () => launch(k), later), () => openCh(k, () => launch(k), later), later); }
     if (!LINE.q.length && idle) return roadCh();
-    if (!LINE.q.length || RAID.on || DEL.on || PAR.on || !idle) return; if ((LINE.wait -= .25) > 0) return; const k = LINE.q.shift(); LINE.on = 'tale'; openCh(k, () => launch(k), () => { LINE.on = ''; LINE.wait = 1; });
+    if (EMB.on || !LINE.q.length || RAID.on || DEL.on || PAR.on || !idle) return; if ((LINE.wait -= .25) > 0) return; const k = LINE.q.shift(); LINE.on = 'tale'; openCh(k, () => launch(k), () => { LINE.on = ''; LINE.wait = 1; });
   }, 250);
   const launch = k => { LINE.on = k; LINE.calm = 0;
     if (k === 'raid') { LINE.on = 'way'; LINE.t = 0; LINE.look = 0; LINE.T = null; toast('Finding a town that needs you...', 5); } else if (k === 'delve') goDelve(1); else startParty(k);
