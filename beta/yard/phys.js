@@ -76,6 +76,10 @@ const PH = (() => {
     const j = { A, B, la: local(A, ...at), lb: local(B, ...at), qr: qmul(qinv([A.qx, A.qy, A.qz, A.qw]), [B.qx, B.qy, B.qz, B.qw]), hz: 50, ze: 3, lim: PI, fix: 0, spring: 0, damp: .8, maxT: 1e9, maxF: 1e9, brF: 0, brA: 0, brT: 0, rope: 0, lin: true, jx: 0, jy: 0, jz: 0, tx: 0, ty: 0, tz: 0, jl: 0, jr: 0, F: 0, T: 0, ang: 0, dead: false, nx: 0, ny: 0, nz: 0, ...o };
     W.joints.push(j); (A.js ||= new Set()).add(B.id); (B.js ||= new Set()).add(A.id); wake(W, A); wake(W, B); return j;
   }
+  // two bodies that start inside each other pass through until they are clear, and are solid to each other from then on
+  function part(W, A, B) { (A.js ||= new Set()).add(B.id); (B.js ||= new Set()).add(A.id); (W.part ||= []).push([A, B]); }
+  // the same for a whole group: only the pairs that overlap now
+  function solidify(W, L) { for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) { let A = L[i], B = L[k]; if (A.js && A.js.has(B.id)) continue; if (A.id > B.id) [A, B] = [B, A]; const d = A.rad + B.rad + .1; if ((A.x - B.x) ** 2 + (A.y - B.y) ** 2 + (A.z - B.z) ** 2 < d * d && meet(A, B)) part(W, A, B); } }
   const inv3 = (a, b, c, d, e, f) => { const A = d * f - e * e, B = c * e - b * f, C = b * e - c * d, D = 1 / (a * A + b * B + c * C || 1e-12); return [A * D, B * D, C * D, (a * f - c * c) * D, (b * c - a * e) * D, (a * d - b * b) * D]; };
   const soft = (hz, ze, h) => { const w = 2 * PI * hz, a = 2 * ze + h * w, c = h * w * a; return [w / a, c / (1 + c), 1 / (1 + c)]; };
 
@@ -127,7 +131,8 @@ const PH = (() => {
   const warm = j => { const { A, B } = j; if (j.rope) { const t = j.jr; push(A, j.nx * t, j.ny * t, j.nz * t, j.rx, j.ry, j.rz); push(B, -j.nx * t, -j.ny * t, -j.nz * t, j.qx, j.qy, j.qz); return; } if (j.lin) { push(A, -j.jx, -j.jy, -j.jz, j.rx, j.ry, j.rz); push(B, j.jx, j.jy, j.jz, j.qx, j.qy, j.qz); } if (j.spring || j.fix) { twist(A, -j.tx, -j.ty, -j.tz); twist(B, j.tx, j.ty, j.tz); } if (j.jl) { if (j.ang > j.lim - .05 && j.ang > 1e-4) { const t = j.jl / j.ang; twist(A, j.ex * t, j.ey * t, j.ez * t); twist(B, -j.ex * t, -j.ey * t, -j.ez * t); } else j.jl = 0; } };
 
   function step(W, dt) {
-    if (dt <= 0) return; W.t++; let any = false; for (const b of W.bodies) if (b.gone) any = true; if (any) W.bodies = W.bodies.filter(b => !b.gone); if (W.joints.some(j => j.dead || j.A.gone || j.B.gone)) W.joints = W.joints.filter(j => { if (!j.dead && !j.A.gone && !j.B.gone) return true; if (j.A.js) j.A.js.delete(j.B.id); if (j.B.js) j.B.js.delete(j.A.id); return false; });
+    if (dt <= 0) return; W.t++; let any = false; for (const b of W.bodies) if (b.gone) any = true; if (any) W.bodies = W.bodies.filter(b => !b.gone); if (W.joints.some(j => j.dead || j.A.gone || j.B.gone)) W.joints = W.joints.filter(j => { if (!j.dead && !j.A.gone && !j.B.gone) return true; if (j.A.gone || j.B.gone) { if (j.A.js) j.A.js.delete(j.B.id); if (j.B.js) j.B.js.delete(j.A.id); } else part(W, j.A, j.B); return false; });
+    if (W.part && W.part.length && !(W.t & 3)) W.part = W.part.filter(([A, B]) => { if (A.gone || B.gone) return false; if (A.asleep && B.asleep || W.joints.some(j => !j.dead && (j.A === A && j.B === B || j.A === B && j.B === A))) return !A.asleep; const d = A.rad + B.rad; if ((A.x - B.x) ** 2 + (A.y - B.y) ** 2 + (A.z - B.z) ** 2 < d * d && (A.id < B.id ? meet(A, B) : meet(B, A))) return true; A.js.delete(B.id); B.js.delete(A.id); return false; });
     const L = W.bodies, g = G * W.g;
     // water: lifts what is lighter than it, slows everything, and carries it down the river
     for (const b of L) { if (!b.im || b.asleep) continue; if (b.ext) { b.ex = b.vx; b.ey = b.vy; b.ez = b.vz; b.ax = b.wx; b.ay = b.wy; b.az = b.wz; } const r = b.shape === 1 ? b.hx : min(b.rad, abs(b.b) * b.hx + abs(b.e) * b.hy + abs(b.h) * b.hz), s = max(0, min(1, (W.water - b.y + r) / (2 * r))); b.wetness = s; if (s > 0 && !b.ext) { b.vy += g * s * b.buoy * dt; const k = 1 - exp(-dt * 1.9 * s); b.vx += (W.flow[0] - b.vx) * k; b.vz += (W.flow[2] - b.vz) * k; b.vy -= b.vy * min(1, k * 1.5); const q = exp(-dt * 2.2 * s); b.wx *= q; b.wy *= q; b.wz *= q; } }
@@ -160,6 +165,6 @@ const PH = (() => {
     const l = local(b, ...o), e = [b.a * d[0] + b.b * d[1] + b.c * d[2], b.d * d[0] + b.e * d[1] + b.f * d[2], b.g * d[0] + b.h * d[1] + b.i * d[2]], h = [b.hx, b.hy, b.hz]; let t0 = 0, t1 = far, k = -1; for (let i = 0; i < 3; i++) { if (abs(e[i]) < 1e-9) { if (abs(l[i]) > h[i]) return null; continue; } let a = (-h[i] - l[i]) / e[i], c = (h[i] - l[i]) / e[i]; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; k = i; } if (c < t1) t1 = c; if (t0 > t1) return null; } if (k < 0) return null; const s = e[k] > 0 ? -1 : 1, n = axis(b, k).map(v => v * s); return [t0, n];
   }
   function ray(W, o, d, far, skip) { let best = null; for (const b of W.bodies) { if (b.gone || skip && skip(b)) continue; const x = b.x - o[0], y = b.y - o[1], z = b.z - o[2], t = x * d[0] + y * d[1] + z * d[2]; if (t < -b.rad || t > far + b.rad || x * x + y * y + z * z - t * t > b.rad * b.rad * 1.02) continue; const r = rayBox(b, o, d, best ? best[0] : far); if (r) best = [r[0], b, r[1]]; } return best; }
-  return { G, body, mass, turn, world, local, qmul, qinv, quat, push, twist, space, add, wake, drop, joint, step, ray, rayBox, axis, meet };
+  return { G, body, mass, turn, world, local, qmul, qinv, quat, push, twist, space, add, wake, drop, joint, step, ray, rayBox, axis, meet, part, solidify };
 })();
 if (typeof module !== 'undefined') module.exports = PH;
