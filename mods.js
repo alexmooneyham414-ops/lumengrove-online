@@ -41,7 +41,7 @@ const drawRide = (A, p, face, V, spin, tilt = 0, roll = 0, sag = 0) => vehicle(V
 let camWas = 0, bump = 0, flood = 0; const RIDE_W = [.62, .4, .7, .6], TIPS = ['W A S D to drive, Space to hop, Shift for a boost, X to get out. Keep out of deep water', 'W A S D to ride, Space to leap, X to get off. It glides over water', 'W A S D to fly, Space up, Shift down, X to get out', 'W A S D to sail, Shift for more wind, X to get out'];
 const wetAt = y => block(Math.floor(P.pos[0]), Math.floor(P.pos[1] + y), Math.floor(P.pos[2])) === 12;
 function mount(id) {
-  if (P.ride) { P.ride = 0; camMode = camWas; sound('place'); return toast('You hop out', 1.2); } if (!id || !BLOCKS[id].ride) return; const k = BLOCKS[id].ride.k; if (k === 0 && wetAt(1)) return toast('A kart will not start in deep water. Get to land first.', 3);
+  if (P.ride) { P.ride = 0; ANI.out = camWas ? 0 : 1; camMode = camWas; sound('place'); return toast('You hop out', 1.2); } if (!id || !BLOCKS[id].ride) return; const k = BLOCKS[id].ride.k; if (k === 0 && wetAt(1)) return toast('A kart will not start in deep water. Get to land first.', 3);
   camWas = camMode; Object.assign(P, { ride: id, rideH: P.yaw, spin: 0, fly: false, tilt: 0, roll: 0, sag: 0 }); flood = 0; camMode = 1; SFX.play(BLOCKS[id].snd); toast(coarse ? 'Stick to drive, Dash to hop out' : TIPS[k], 5);
 }
 function stepRide() {
