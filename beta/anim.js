@@ -8,11 +8,11 @@ function stepAnim() {
   const p = mining ? chop : P.swing, t = p > 0 ? swingAt(1 - p) : 0, f = P.flip || 1; ANI.e = near1(ANI.e, t, 34); ANI.es = near1(ANI.es, t * f, 34);
   if (id !== ANI.id) { if (ANI.id >= 0) ANI.eq = 1; ANI.id = id; } ANI.eq = Math.max(0, ANI.eq - dt * 4.2);
   // the hands hang on a soft spring, so they lag behind jumps, landings and sudden turns
-  const h = Math.min(dt, .033), ty = P.fly ? 0 : clamp(-P.vel[1] * .008, -.05, .07) * (g ? 0 : 1) - (P.dip || 0) * .32, side = P.vel[0] * Math.cos(P.yaw) - P.vel[2] * Math.sin(P.yaw), tx = clamp(-side * .006, -.035, .035);
+  const h = Math.min(dt, .033), ty = P.fly ? 0 : -DASH.k * .07 + clamp(-P.vel[1] * .008, -.05, .07) * (g ? 0 : 1) - (P.dip || 0) * .32, side = P.vel[0] * Math.cos(P.yaw) - P.vel[2] * Math.sin(P.yaw), tx = clamp(-side * .006, -.035, .035);
   ANI.vy += ((ty - ANI.y) * 150 - ANI.vy * 17) * h; ANI.y += ANI.vy * h; ANI.vx += ((tx - ANI.x) * 110 - ANI.vx * 17) * h; ANI.x += ANI.vx * h;
   ANI.run = near1(ANI.run, g && v > 5.4 && !P.ride && !P.onPet && !mining && P.swing <= 0 && !draw ? 1 : 0, 7);
   // the body leans into speed and banks into turns
-  const face = P.face || 0, turn = Math.atan2(Math.sin(face - ANI.pf), Math.cos(face - ANI.pf)) / Math.max(dt, .004); ANI.pf = face; ANI.lean = near1(ANI.lean, P.ride || P.onPet ? 0 : P.fly ? clamp(v * .035, 0, .9) : clamp(v / 6.8, 0, 1.3) * .13, 7); ANI.bank = near1(ANI.bank, clamp(turn * .03 * Math.min(1, v / 4), -.14, .14), 6);
+  const face = P.face || 0, turn = Math.atan2(Math.sin(face - ANI.pf), Math.cos(face - ANI.pf)) / Math.max(dt, .004); ANI.pf = face; ANI.lean = near1(ANI.lean, P.ride || P.onPet ? 0 : P.fly ? clamp(v * .035, 0, .9) : clamp(v / 6.8, 0, 1.3) * .13 + DASH.k * .3, 9); ANI.bank = near1(ANI.bank, clamp(turn * .03 * Math.min(1, v / 4), -.14, .14), 6);
   ANI.duck = near1(ANI.duck, clamp((P.dip || 0) * 2.6, 0, .9), 22);
   // getting on, getting off
   const on = P.ride ? 1 : 0; if (on !== ANI.was) { ANI.was = on; if (on) { ANI.from = [P.pos[0] + Math.cos(P.yaw) * 1.25, P.pos[1], P.pos[2] - Math.sin(P.yaw) * 1.25]; ANI.ride = 0; ANI.grow = 0; } else if (!P.wet) { P.vel[1] = Math.max(P.vel[1], 4.6); P.vel[0] += Math.cos(P.yaw) * 3.4; P.vel[2] -= Math.sin(P.yaw) * 3.4; } }
