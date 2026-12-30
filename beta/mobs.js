@@ -66,12 +66,12 @@ Object.assign(MOBS, WILD); Object.entries(WILD).forEach(orbOf);
 Object.assign(MOBS, { wick: { n: 'Wickfolk', folk: 1, hp: 20, w: .5, m: .9, H: 2.35, sp: 1.3, lc: [1, .75, .35] }, dune: { n: 'Dunewright', folk: 1, hp: 20, w: .55, m: 1, H: 2.5, sp: 1.2, lc: [1, .7, .4] }, rimek: { n: 'Rimekin', folk: 1, hp: 20, w: .6, m: 1.2, H: 3, sp: 1.1, lc: [.6, .9, 1] }, tinker: { n: 'Packrattle', folk: 1, hp: 20, w: .7, m: 1, H: 3, sp: 1, lc: [.7, 1, .6] }, snuff: { n: 'Snuffer', foe: 1, hp: 24, sp: 2.3, dm: 12, w: .6, m: 1.1, H: 2.7, glim: 3 } }); orbOf(['wick', MOBS.wick]);
 const HOSTILE = Object.fromEntries(Object.entries(MOBS).filter(([, m]) => m.foe).map(([k, m]) => [k, m.hp]));
 const LOOK0 = { cloak: [.05, .24, .27], trim: [.85, .5, .18], scarf: [.78, .16, .14], skin: [.62, .36, .26], boot: [.16, .08, .09], pant: [.2, .14, .24], hair: [.2, .08, .06], eye: [.03, .02, .04], hat: 0, back: 0, face: 0, neck: 1 };
-function mobArt({ boxB: raw, rot, tick, night }) {
-  let bent = null; const boxB = (o, B, l, s, c, g, L) => bent ? bendBox(bent, raw, o, B, l, s, c, g, L) : raw(o, B, l, s, c, g, L);
+function mobArt({ boxB: raw, rot, tick, night, mark }) {
+  let bent = null; const boxB = (o, B, l, s, c, g, L) => (mark && mark.box(o, l), 0) || bent ? bendBox(bent, raw, o, B, l, s, c, g, L) : raw(o, B, l, s, c, g, L);
   const B0 = (y, p = 0) => rot([[Math.cos(y), 0, -Math.sin(y)], [0, 1, 0], [Math.sin(y), 0, Math.cos(y)]], 0, -p), sin = Math.sin, abs = Math.abs;
   const at = (o, B, l) => o.map((v, i) => v + B[0][i] * l[0] + B[1][i] * l[1] + B[2][i] * l[2]);
   // two-part limb hanging from joint o; a and b bend it forward, sp spreads it sideways. Returns the end point and direction.
-  const limb = (o, B, L, l1, l2, t1, t2, a, b, sp, c1, c2) => { const U = rot(rot(B, 2, sp), 0, -a); boxB(o, U, [0, -l1 / 2, 0], [t1, l1 * 1.15, t1], c1, 0, L); const k = at(o, U, [0, -l1, 0]), D = rot(U, 0, -b); boxB(k, D, [0, -l2 / 2, 0], [t2, l2 * 1.1, t2], c2, 0, L); return [at(k, D, [0, -l2, 0]), D]; };
+  const limb = (o, B, L, l1, l2, t1, t2, a, b, sp, c1, c2) => { const U = rot(rot(B, 2, sp), 0, -a); if (mark) mark.limb(o); boxB(o, U, [0, -l1 / 2, 0], [t1, l1 * 1.15, t1], c1, 0, L); const k = at(o, U, [0, -l1, 0]), D = rot(U, 0, -b); if (mark) mark.knee(k); boxB(k, D, [0, -l2 / 2, 0], [t2, l2 * 1.1, t2], c2, 0, L); const f = at(k, D, [0, -l2, 0]); if (mark) mark.end(f); return [f, D]; };
   const SM = [0, 0, 0];
   const bZ = (o, Q, l, s, c, g, L) => boxB(o, Q, l.map(v => v * 1.75), s.map(v => v * 1.75), c, g, L), aZ = (o, B, l) => at(o, B, l.map(v => v * 1.75));   // the wyrm is drawn larger
   const draw = {
