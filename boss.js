@@ -9,8 +9,10 @@ const BOSSES = Object.keys(MOBS).filter(k => MOBS[k].boss), CALLS = {}, DROPS = 
 const theName = k => MOBS[k].n.replace('The ', 'the ');
 function callBoss(id) {
   const k = BLOCKS[id].call; if (mobs.some(m => MOBS[m.k].boss)) return toast('One boss at a time'); const x = P.pos[0] + aimV[0] * 11, z = P.pos[2] + aimV[2] * 11, y = groundY(x, P.pos[1] + 2, z) ?? P.pos[1];
-  summon(k, x, y, z, { tough: true, stun: 1.5 }); spend(id); sound('slam'); shake = 1.5; toast(`${MOBS[k].n} has heard you`, 4);
+  summon(k, x, y, z, { tough: true, stun: 1.5, called: id }); spend(id); sound('slam'); shake = 1.5; toast(`${MOBS[k].n} has heard you`, 4);
 }
+// a boss that beats you leaves, and you get back what you called it with, so you can try again
+function bossBack() { for (const m of mobs) { if (m.called && !m.dead) gain(m.called, 1); } }
 let TRO = store.get('lumengrove.tro') || {};
 // a core: a bright cut stone, or several turning together
 function coreModel(W, o, B, L) { const T = now, n = W.core.length; W.core.forEach((c, i) => { const a = T + i / n * 6.283, p = n > 1 ? at0(o, B, [Math.cos(a) * .12, .02 + Math.sin(a) * .12, 0]) : at0(o, B, [0, .02, 0]), z = n > 1 ? .13 : .22, C = rot(rot(B, 1, T * 1.3 + i), 0, .8); boxB(p, C, [0, 0, 0], [z, z, z], c, .9, L); boxB(p, rot(C, 2, .785), [0, 0, 0], [z * .9, z * .9, z * .9], c.map(v => Math.min(1, v * 1.35)), .7, L); }); if (n === 1) for (const e of [-1, 1]) boxB(o, B, [0, .02 + e * .19, 0], [.12, .05, .12], [.85, .6, .28], .1, L); }
