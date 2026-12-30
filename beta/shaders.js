@@ -137,6 +137,8 @@ return vec3(0);
 float t=uTime*1.6;return a*vec3(sin(t+w.x*.7+w.z*.5)+.5*sin(t*2.3+w.y),.3*sin(t*1.3+w.z),cos(t*.9+w.z*.8+w.x*.3))*.075;}`;
 const CVS = `
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aA; layout(location=2) in vec4 aL;
+// a falling tree is tipped about its stump. Zero means standing still
+uniform vec4 uTip;vec3 tip(vec3 v){vec3 a=vec3(uTip.x,0.,uTip.y),w=cross(a,v);return v+w*uTip.z+cross(a,w)*uTip.w;}
 uniform mat4 uVP; uniform vec3 uOff;
 const vec2 UV[4]=vec2[](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,1));`;
 const FULL = Q => HEAD(Q) + `out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0,1);}`;
@@ -155,7 +157,7 @@ const vec3 NN[7]=vec3[](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0
 const vec3 TT[7]=vec3[](vec3(0,0,-1),vec3(0,0,1),vec3(1,0,0),vec3(1,0,0),vec3(1,0,0),vec3(-1,0,0),vec3(1,0,0));
 const vec3 BB[7]=vec3[](vec3(0,1,0),vec3(0,1,0),vec3(0,0,-1),vec3(0,0,1),vec3(0,1,0),vec3(0,1,0),vec3(0,0,-1));
 out vec3 vP,vN,vT,vB,vUV; out vec4 vL; out float vAO; flat out float vThin;
-void main(){int n=int(aP.w+.5);vP=aP.xyz/64.+uOff;vP+=sway(vP+uCam,aL.w);vN=NN[n];vT=TT[n];vB=BB[n];vUV=vec3(UV[int(aA.w+.5)],aA.x);vL=vec4(aL.xyz,aA.z/255.);vAO=aA.y/255.;vThin=aL.w>0.||n==6?1.:0.;gl_Position=uVP*vec4(vP,1);}`,
+void main(){int n=int(aP.w+.5);vP=tip(aP.xyz/64.)+uOff;vP+=sway(vP+uCam,aL.w);vN=tip(NN[n]);vT=tip(TT[n]);vB=tip(BB[n]);vUV=vec3(UV[int(aA.w+.5)],aA.x);vL=vec4(aL.xyz,aA.z/255.);vAO=aA.y/255.;vThin=aL.w>0.||n==6?1.:0.;gl_Position=uVP*vec4(vP,1);}`,
   HEAD(Q) + ENV + SHADOW + RAYS + SHADE + `
 in vec3 vP,vN,vT,vB,vUV; in vec4 vL; in float vAO; flat in float vThin; uniform sampler2DArray uNrm; uniform float uCut; out vec4 o;
 // keeps texels crisp however close you stand, with edges only one screen pixel wide
@@ -166,7 +168,7 @@ void main(){vec2 gx=dFdx(vUV.xy)*.7,gy=dFdy(vUV.xy)*.7;vec3 cu=crisp(vUV);vec4 t
 #endif
  vec3 N=normalize(vN*sqrt(max(.1,1.-dot(b,b)))+vT*b.x+vB*b.y);
  o=vec4(fog(shade(t.rgb,N,vN,vP,vL.w,vL.xyz,vAO,m.z,m.w,vThin*.8),vP),1);}`],
- depth: Q => [HEAD(Q) + `uniform vec3 uCam;uniform float uTime;` + CVS + WIND + `out vec3 vUV;void main(){vec3 p=aP.xyz/64.+uOff;p+=sway(p,aL.w);vUV=vec3(UV[int(aA.w+.5)],aA.x);gl_Position=uVP*vec4(p,1);gl_Position.z=max(gl_Position.z,-1.);}`,
+ depth: Q => [HEAD(Q) + `uniform vec3 uCam;uniform float uTime;` + CVS + WIND + `out vec3 vUV;void main(){vec3 p=tip(aP.xyz/64.)+uOff;p+=sway(p,aL.w);vUV=vec3(UV[int(aA.w+.5)],aA.x);gl_Position=uVP*vec4(p,1);gl_Position.z=max(gl_Position.z,-1.);}`,
   HEAD(Q) + `in vec3 vUV;uniform sampler2DArray uAlb;uniform float uCut;void main(){if(uCut>.5&&texture(uAlb,vUV).a<.42)discard;}`],
  body: Q => [HEAD(Q) + IVS + `out vec3 vP,vN;out vec4 vC,vL;out vec3 vO;void main(){vec3 z=max(vec3(length(vec3(m0.x,m1.x,m2.x)),length(vec3(m0.y,m1.y,m2.y)),length(vec3(m0.z,m1.z,m2.z))),vec3(1e-4)),p0,n0;grow(p0,n0,z);vec4 q=vec4(p0,1);vO=p0*z;vec3 n=n0/(z*z);vP=vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff;vN=vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n));vC=aC;vL=aL;if(vL.x>2.)vL.x-=4.;gl_Position=uVP*vec4(vP,1);}`,
   HEAD(Q) + ENV + SHADOW + RAYS + SHADE + `in vec3 vP,vN;in vec4 vC,vL;in vec3 vO;out vec4 o;void main(){vec3 N=normalize(vN);float g=max(vC.a,0.),gr=vn(vO.xy*17.+vO.z*11.)*.6+vn(vO.zy*43.+vO.x*31.)*.4,wet=.6,seam=1.;vec3 al=vC.rgb*mix(.9+gr*.2,1.,step(.05,g)),V=normalize(-vP),G0=N;

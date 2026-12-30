@@ -58,5 +58,11 @@ const SFX = (() => {
   } catch (e) {} }, 90);
   // the finish: a soft falling breath, then notes climbing a little higher for each one in a row
   function finish(p, big, n) { if (!wake()) return; const [l, pan] = spot(p); if (l < .02) return; note('finish'); hiss(big ? 500 : 900, big ? 1.1 : .5, .3 * l, { to: 160, pan, type: 'lowpass', att: .03 }); const r = 220 * 2 ** (Math.min(7, n - 1) / 12), S1 = big ? [1, 1.25, 1.5, 1.875, 2.25, 3] : [1.5, 1.875, 2.25]; S1.forEach((m, i) => tone(r * m, r * m * 1.003, big ? 1.3 : .55, (big ? .12 : .085) * l, { w: 'triangle', at: .16 + i * (big ? .13 : .075), pan, att: .02 })); if (big) tone(70, 38, 1.4, .4 * l, { pan, att: .02 }); }
-  return { count, finish, play: play1, cry, kind, get out() { return out; } };
+  // trees: a slow creak, wood splitting, leaves rushing, and the weight of it landing
+  function tree(k, p, H) { if (!can() || !wake()) return; const [l, pan] = spot(p); if (l < .02) return; note(k); const b = clamp(H / 9, .6, 1.3);
+    if (k === 'rustle') return hiss(3400, .22, .13 * l, { to: 2300, pan, q: .6, att: .04 });
+    if (k === 'creak') { for (let i = 0; i < 9; i++) { const at = i * i * .021 + R() * .03; tone(92 + i * 9 + R() * 16, 74 + i * 7, .1 + R() * .07, .17 * l, { w: 'sawtooth', wob: 27, at, pan, cut: 620 }); if (i % 3 === 0) hiss(1500, .035, .5 * l, { to: 500, at, pan }); } return hiss(1700, 1.7, .32 * l * b, { to: 3000, at: .7, pan, q: .5, att: 1.1 }); }
+    if (k === 'crash') { tone(82, 31, .55, .8 * l * b, { pan }); hiss(300, .6, 1.1 * l * b, { type: 'lowpass', to: 70, pan }); hiss(2600, .9, .55 * l, { to: 900, pan, q: .5, att: .01 }); for (let i = 0; i < 6; i++) hiss(900 + R() * 900, .05, .55 * l, { to: 300, at: .03 + R() * .3, pan }); return; }
+    for (let i = 0; i < 7; i++) { hiss(1100 + R() * 700, .05, .4 * l, { to: 350, at: i * .045, pan }); tone(230 - i * 9, 110, .07, .16 * l, { w: 'triangle', at: i * .045, pan }); } }
+  return { count, tree, finish, play: play1, cry, kind, get out() { return out; } };
 })();

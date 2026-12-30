@@ -63,7 +63,7 @@ function block(x, y, z) { if (y < 0) return 24; if (y >= CH) return 0; const c =
 function lightAt(x, y, z) { x = Math.floor(x); y = Math.floor(y); z = Math.floor(z); if (y >= CH) return [1, 0, 0, 0]; const c = chunkAt(x, z); if (!c || y < 0) return [0, 0, 0, 0]; const l = c.L[y << 8 | (z & 15) << 4 | x & 15]; return [(l >> 12) / 15, (l >> 8 & 15) / 15, (l >> 4 & 15) / 15, (l & 15) / 15]; }
 const solid = (x, y, z) => { const k = BLOCKS[block(x, y, z)].k; return k === 0 || k === 1 || k === 4; };
 function setBlocks(list, remote) {
-  if (NET && !remote) NET.edit(list);
+  if (remote) FELL.watch(list); else if (NET) NET.edit(list);
   seq++; for (const e of list) { const [x, y, z, b] = e, c = chunkAt(x, z), i = y << 8 | (z & 15) << 4 | x & 15; if (c) c.B[i] = b; pending.push([x, y, z, b, seq]); const id = (x >> 4) + ',' + (z >> 4); (S.edits[id] ||= {})[i] = b; }
   worker.postMessage({ t: 'set', e: list, seq }); dirtySave = true;
 }
@@ -258,7 +258,7 @@ function breakBlock(h) {
   const okDrop = S.mode === 'build' || (b.lv || 0) <= Math.max(level(), S.tool); setBlocks(list); sound('dig', b.hard); const L = lightAt(x + h.n[0], y + h.n[1], z + h.n[2]);
   shatter(x, y, z, h.b, L);
   if (S.mode === 'wander') { const d = okDrop ? b.drop ?? h.b : 0; if (!okDrop) toast(`It crumbles away. This needs a ${TIERS[b.lv - 1].n.toLowerCase()} pick or better.`, 3); if (d) { gain(d, b.lv || h.b === 25 || h.b === 22 || h.b === 47 ? RULE.luck : 1); S.dug[d] = (S.dug[d] || 0) + 1; } }
-  floodWater(x, y, z);
+  floodWater(x, y, z); if (h.b === 7) FELL.cut(x, y, z);
 }
 const prey = () => foes().concat(mobs.filter(m => !LIFE[m.k] && !m.dead && !m.tame && !MOBS[m.k].folk)), LIFE = HOSTILE, rivals = () => NET && NET.pvp ? NET.rivals() : [], foes = () => mobs.filter(m => LIFE[m.k] && !m.dead).concat(rivals());
 for (const o of [MOBS, LIFE]) Object.defineProperty(o, '_p', { value: { n: 'Player', foe: 1, hp: 100, w: .55, m: 1, H: 2.2 } });   // other players, while they are allowed to fight
@@ -310,7 +310,7 @@ function stepWeapons() { stepReach();
       if (solid(...s.p.map(Math.floor))) { if (s.k === 'star') s.dead = true; else if (s.k === 'frost') { s.dead = true; if (!s.ghost) freeze(s.p); else puff(s.p, [.55, .85, 1], 2, 20); } else if (s.k === 'comet') { s.dead = true; s.p = sub(s.p, norm(s.v).map(v => v * .4)); boom(s.p, 1.4 + s.z * 1.8, s.d, s.tint || [1, .45, .16]); } else if (!s.back) s.back = true; }
       if (!s.ghost) for (const m of prey()) { if (s.dead || gapTo(s.p, m) > (s.k === 'star' ? .7 : s.k === 'ring' ? .4 : .22)) continue; if (s.k === 'frost') { s.dead = true; freeze(s.p); } else if (s.k === 'comet') { s.dead = true; boom(s.p, 1.4 + s.z * 1.8, s.d, s.tint || [1, .45, .16]); } else if (!(s.hit.get(m) > s.t)) { s.hit.set(m, s.t + .35); hit(m, s.d, norm(s.v), 4); } } }
     if (Math.random() < dt * 70) sparks.push({ p: s.p.map(v => v + (Math.random() - .5) * .25), v: [0, .8, 0], s: .05 + Math.random() * .08, l: .5, c: s.k === 'comet' ? [1, .5, .2] : [.4, .85, 1], g: 2, L: [0, 0, 0, 0] }); if (s.t > (s.k === 'star' ? .8 : 6)) s.dead = true; }
-  shots = shots.filter(s => !s.dead); for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.l);
+  FELL.step(); shots = shots.filter(s => !s.dead); for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.l);
 }
 let beam = null, beamT = 0;
 function puff(p, c, g, n = 16) { for (let i = 0; i < n; i++) sparks.push({ p: [p[0], p[1] + .3 + Math.random(), p[2]], v: [(Math.random() - .5) * 6, Math.random() * 4.5, (Math.random() - .5) * 6], s: .05 + Math.random() * .08, l: .8, c, g, L: [.3, .2, .2, .2] }); }
@@ -525,6 +525,7 @@ function drawShadows() {
     for (const k of chunks.values()) { if (!k.n) continue; const h = (k.hi - k.lo) / 2, m = [k.x * 16 + 8, k.lo + h, k.z * 16 + 8]; let ok = true; for (let a = 0; a < 2 && ok; a++) { const v = c.ax[a]; if (Math.abs(dot(v, m) - c.c[a]) > c.R + 8 * (Math.abs(v[0]) + Math.abs(v[2])) + h * Math.abs(v[1])) ok = false; } if (!ok) continue;
       D.uOff([k.x * 16 - cam[0], -cam[1], k.z * 16 - cam[2]]); gl.bindVertexArray(k.vao); const [d, l, cu] = k.n;
       if (i === 2) { D.uCut(0); DE(l + cu, gl.UNSIGNED_INT, d * 4); } else { D.uCut(0); if (l) { const s = env.l; see[0] = s[0] < .02; see[1] = s[0] > -.02; see[2] = s[1] > -.02; see[3] = s[2] > -.02; see[4] = s[2] < .02; see[5] = s[1] < .02; drawSides(k.nf[1], d / 6); } if (cu) { D.uCut(1); DE(cu, gl.UNSIGNED_INT, (d + l) * 4); } if (!i && cfg.sh > 1 && k.n[4]) { D.uCut(1); DE(k.n[4], gl.UNSIGNED_INT, (d + l + cu + k.n[3]) * 4); } } }
+    if (i < 2) FELL.shade();
     if (i < 2 && nInst) { use(PR.bodyDepth, { uVP: vp, uOff: [0, 0, 0] }); gl.bindVertexArray(body.vao); gl.drawElementsInstanced(gl.TRIANGLES, body.n, gl.UNSIGNED_SHORT, 0, nInst); }
   });
   gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -573,7 +574,7 @@ function render() {
   gl.disable(gl.CULL_FACE);
   { if (started && !camMode) nInst = worldN; const mobN = nInst; if (playing && opt.held && !hideHud) drawHeld(); drawFx(); gl.bindBuffer(gl.ARRAY_BUFFER, body.ib); gl.bufferSubData(gl.ARRAY_BUFFER, mobN * 80, inst, mobN * 20, (nInst - mobN) * 20); }
   if (nInst) { use(PR.body, { ...E, uOff: [0, 0, 0] }); gl.bindVertexArray(body.vao); gl.drawElementsInstanced(gl.TRIANGLES, body.n, gl.UNSIGNED_SHORT, 0, nInst); }
-  drawCubes(E);
+  drawCubes(E); FELL.draw(E);
   gl.bindVertexArray(emptyVao);
   if (dig && target && playing && cfg.parts) { gl.enable(gl.CULL_FACE); gl.disable(gl.CULL_FACE); const b = BLOCKS[target.b]; if (b.k !== 2) { use(PR.crack, { uVP: VP, uOff: target.p.map((v, i) => v - cam[i]), uP: clamp(dig.t / digTime(target.b), 0, 1), uTime: now, uCol: b.e ? b.e.map(v => v / 12) : [1, .42, .12] }); gl.drawArrays(gl.TRIANGLES, 0, 36); } }
   if (target && playing && opt.outline && !weapon()) { use(PR.line, { uVP: VP, uOff: target.p.map((v, i) => v - cam[i]), uCol: [.09, .03, .1] }); gl.drawArrays(gl.LINES, 0, 24); }
@@ -704,7 +705,7 @@ function act() {
     const b = BLOCKS[target.b], h = b.hard, q = 1 - chop, rhythm = run1.b === target.b && now - run1.at < 1.6 ? run1.n : 0; if (!rhythm) run1.n = 0;
     if ((digRest -= dt) <= 0) dig.t += dt;
     // chips fly and the block sounds at the moment the tool lands
-    if (dig.q < .35 && q >= .35) { sound('tick', h); shake = Math.max(shake, Math.min(.16, .05 + h * .05)); if (cfg.parts) { const c = shades[target.b], at = eyeP.map((v, i) => v + aimV[i] * target.d); for (let i = 0; i < 5; i++) sparks.push({ p: at.map((v, k) => v + target.n[k] * .05 + (target.n[k] ? 0 : (Math.random() - .5) * .22)), v: target.n.map(v => v * 2.4 + (Math.random() - .5) * 3), s: .04 + Math.random() * .06, l: .55, c: c[Math.random() * c.length | 0], g: b.e ? 1 : 0, L: lightAt(...target.p.map((v, k) => v + target.n[k])), w: 13, spin: 6 }); if (h > 1 && inHand()?.pick) for (let i = 0; i < 3; i++) sparks.push({ p: [...at], v: target.n.map(v => v * 3 + (Math.random() - .5) * 4), s: .025, l: .25, c: [1, .75, .35], g: 2, L: [0, 0, 0, 0] }); } } dig.q = q;
+    if (dig.q < .35 && q >= .35) { sound('tick', h); if (target.b === 7) FELL.knock(...target.p); shake = Math.max(shake, Math.min(.16, .05 + h * .05)); if (cfg.parts) { const c = shades[target.b], at = eyeP.map((v, i) => v + aimV[i] * target.d); for (let i = 0; i < 5; i++) sparks.push({ p: at.map((v, k) => v + target.n[k] * .05 + (target.n[k] ? 0 : (Math.random() - .5) * .22)), v: target.n.map(v => v * 2.4 + (Math.random() - .5) * 3), s: .04 + Math.random() * .06, l: .55, c: c[Math.random() * c.length | 0], g: b.e ? 1 : 0, L: lightAt(...target.p.map((v, k) => v + target.n[k])), w: 13, spin: 6 }); if (h > 1 && inHand()?.pick) for (let i = 0; i < 3; i++) sparks.push({ p: [...at], v: target.n.map(v => v * 3 + (Math.random() - .5) * 4), s: .025, l: .25, c: [1, .75, .35], g: 2, L: [0, 0, 0, 0] }); } } dig.q = q;
     const need = digTime(target.b) / (1 + Math.min(rhythm, 8) * .05); if (h > 1e6) dig.t = 0; mineTag(target.b, dig.t / need);
     if (dig.t >= need) { half.delete(k); run1 = { b: target.b, n: rhythm + 1, at: now }; breakBlock(target); dig = null; digRest = S.mode === 'build' ? 0 : .06; }
     $('ring').setAttribute('stroke-dasharray', `${Math.min(100, dig ? dig.t / need * 100 : 0)} 100`);

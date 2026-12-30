@@ -110,6 +110,7 @@ function makeNet(role, code, room, mode) {
     if (a[0] === 'q') { const p = a.slice(2, 5).map(Number); if (r.own && r.proof && p.every(Number.isFinite)) N.send(a[1], p); return; }
     if (a[0] === 'x') { if (N.pvp && r.by !== undefined && now - r.byT < 12) { knockout(r.by, r); r.by = undefined; } return; } if (a[0] === 'd') { r.mv = +a[1]; return; }
     const m = mobs.find(q => q.id === +a[1]); if (a[0] === 'h' && m) hit(m, clamp(+a[2] || 0, 0, 90), [clamp(+a[3] || 0, -1, 1), 0, clamp(+a[4] || 0, -1, 1)], clamp(+a[5] || 0, 0, 12), r);
+    else if (a[0] === 'w') FELL.asked(r, a);
     else if (a[0] === 'f' && m) m.ice = MOBS[m.k].boss ? .8 : 3.5; else if (a[0] === 't' && m && m.k === 'tumble') m.tame = true;
     else if (a[0] === 's' && MOBS[a[1]] && foes().length < 30 && mobs.length < 60 && (S.mode === 'build' || MOBS[a[1]].boss) && !(MOBS[a[1]].boss && mobs.some(q => MOBS[q.k].boss))) { const p = a.slice(2, 5).map(Number); if (p.every(Number.isFinite) && Math.hypot(...sub(p, r.pos)) < 30) summon(a[1], ...p, { tough: true, stun: 1 }); }
   }
