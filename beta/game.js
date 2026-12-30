@@ -175,8 +175,8 @@ function stepPlayer() {
   if (hits(P.pos)) { P.pos[1] += dt * 12; P.vel[1] = 0; }
   let fx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy[0], fz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy[1]; const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
   const feet = block(Math.floor(P.pos[0]), Math.floor(P.pos[1] + .7), Math.floor(P.pos[2])) === 12; if (feet && !P.wet && P.vel[1] < -4) sound('splash'); P.wet = feet;
-  const held1 = keys.ShiftLeft || keys.ShiftRight, run = held1 || (opt.runLock && !P.fly), sp = P.fly ? (keys.KeyR ? 30 : 13) : feet ? 3.6 : run ? 6.8 : 4.5, s = Math.sin(P.yaw), k = Math.cos(P.yaw), go1 = (P.fly ? sp : sp * RULE.run * WXS.r * (BOOST.on('swift') ? 1.6 : 1)) * (OWN.is && OWN.turbo && !pvp() ? 2.6 : 1), tx = (fx * k - fz * s) * go1, tz = (-fx * s - fz * k) * go1;
-  const a = 1 - Math.exp(-dt * (P.fly ? 7 : P.ground ? 14 : feet ? 5 : 5)); P.vel[0] += (tx - P.vel[0]) * a; P.vel[2] += (tz - P.vel[2]) * a;
+  const held1 = keys.ShiftLeft || keys.ShiftRight, run = held1 || (opt.runLock && !P.fly), sp = P.fly ? (keys.KeyR ? 30 : 13) : feet ? 3.6 : run ? 6.8 : 4.5, s = Math.sin(P.yaw), k = Math.cos(P.yaw), go1 = (P.fly ? sp : sp * RULE.run * WXS.r * (BOOST.on('swift') ? 1.6 : 1)) * (OWN.is && OWN.turbo && !pvp() ? 2.6 : 1) * (P.stuck ? .4 : 1), tx = (fx * k - fz * s) * go1, tz = (-fx * s - fz * k) * go1;
+  const a = 1 - Math.exp(-dt * (P.fly ? 7 : P.ground ? P.slip ? 1.1 : 14 : feet ? 5 : 5)); P.vel[0] += (tx - P.vel[0]) * a; P.vel[2] += (tz - P.vel[2]) * a;
   const up = keys.Space || keys.tJump;
   if (P.fly) P.vel[1] += (((up ? 1 : 0) - (run || keys.tDown ? 1 : 0)) * 11 - P.vel[1]) * a;
   else if (feet) P.vel[1] += ((up ? 4.2 : -1.6) - P.vel[1]) * (1 - Math.exp(-dt * 5));
@@ -393,7 +393,7 @@ function drawBodies(night) {
     const D = MOBS[m.k], M = D.hp; if (D.foe && !D.boss && m.hp < M) { const o = [m.p[0], m.p[1] + D.H, m.p[2]], q = clamp(m.hp / M, 0, 1), W1 = D.w * 1.3; box(o, vYaw, [0, 0, 0], [W1 + .08, .13, .03], [.04, .02, .07], 0, L); box(o, vYaw, [-(1 - q) * W1 / 2, 0, .03], [W1 * q, .075, .03], [1, .35, .3], .8, L); } }
   for (const s of sparks) { const z = Math.min(1, s.l * 3), d = s.dim || [s.s, s.s, s.s]; box(s.p, s.l * (s.spin ?? 5), [0, 0, 0], d.map(v => v * z), s.c, s.g, s.L, s.dim ? s.l * 4 : 0); }
   for (const b of bolts) { const d = norm(b.v), o = b.p; if (b.k === 'bone') boxB(o, rot(rot([[1, 0, 0], [0, 1, 0], [0, 0, 1]], 1, now * 14), 0, now * 9), [0, 0, 0], [.1, .1, .55], [.85, .78, .64], .15, [1, 0, 0, 0]); else for (let i = 0; i < 4; i++) { const z = (b.k === 'orb' ? .42 : .34) * (1 - i * .2); box(o.map((v, j) => v - d[j] * i * .2), now * 5, [0, 0, 0], [z, z, z], b.k === 'orb' ? [.7, .35, 1] : [.45, 1, .22], 1.6 - i * .3, [.5, 0, 0, 0]); } }
-  if (WXS.draw) WXS.draw(); drawOdd(A); if (NET) NET.draw(A);
+  if (WXS.draw) WXS.draw(); drawOdd(A); drawMoves(A); if (NET) NET.draw(A);
   // your own character: always casts a shadow, and is only left out of the picture in first person
   if (P.ride && started) drawRide(A, P.pos, P.rideH + Math.PI, BLOCKS[P.ride].ride, P.spin || 0, P.tilt, P.roll, P.sag);
   worldN = nInst; if (started && OWN.is) crownFx(P.pos, P.morph ? MOBS[P.morph].H + .3 : 2.2, lightAt(...eyeP)); if (started && P.morph) { heldAt = null; MORPH.draw(A); } else if (started) { const L = lightAt(...eyeP), W = inHand(), h = A.keeper({ pos: ridePos(P), face: P.ride ? P.rideH + Math.PI : P.face, look: P.yaw + Math.PI, pitch: P.pitch, walk: P.bob, go: P.ride ? 0 : P.go, worn: wornTiers(), wave: P.wave, sit: P.ride && BLOCKS[P.ride].ride.k !== 1, air: !P.ride && !P.ground && !P.fly && !P.wet, swing: mining ? chop : P.swing, aim: W && (W.w === 'bow' && draw > 0 || W.w === 'lance' && beam) }, L, W, myLook); heldAt = camMode ? h : null; if (W && W.k === 8) { const C = rot(h[1], 0, 2.15), o = A.at(h[0], h[1], [0, 0, 0]); if (W.w === 'ring') { if (!shots.some(s => s.k === 'ring')) ringModel(o, rot(C, 2, 1.57), .22, L); } else model(W, o, W.w === 'lance' || W.w === 'bow' ? rot(C, 0, W.w === 'lance' ? 0 : -.2) : C, L); } }
@@ -490,7 +490,7 @@ function sky() {
   const t = S.time % 1, a = t < .62 ? t / .62 * Math.PI : Math.PI + (t - .62) / .38 * Math.PI, sun = norm([Math.cos(a), Math.sin(a), .38]), y = sun[1], day = smooth(-.1, .28, y), dusk = Math.exp(-((y - .02) ** 2) / .022), night = 1 - smooth(-.16, .06, y);
   const zen = mix3(mix3([.006, .010, .034], [.075, .22, .62], day), [.13, .13, .36], dusk * .6), hor = mix3(mix3([.018, .028, .075], [.50, .70, .92], day), [.98, .40, .24], dusk * .72);
   const up = y > -.02, l = up ? sun : norm([-sun[0], -sun[1], sun[2]]), pw = up ? smooth(-.02, .16, y) * 4 : smooth(.02, .2, l[1]) * .2, lc = (up ? mix3([1, .40, .15], [1, .93, .80], smooth(.02, .42, y)) : [.48, .62, 1]).map(v => v * pw);
-  env = { sun, l, lc, zen, hor, glow: mix3([1.5, .55, .22], [1, .9, .7], smooth(.05, .5, y)).map(v => v * smooth(-.2, .05, y)), night, day }; wxSky(); hollowSky(); oddSky();
+  env = { sun, l, lc, zen, hor, glow: mix3([1.5, .55, .22], [1, .9, .7], smooth(.05, .5, y)).map(v => v * smooth(-.2, .05, y)), night, day }; wxSky(); hollowSky(); oddSky(); moveSky();
 }
 
 // ---------- shadows ----------
@@ -619,7 +619,7 @@ function tick(t) {
     if ((playing || NET) && !frozen && !guest()) S.time += dt / (opt.day * 60); if (TUT) S.time = Math.min(S.time, .42);
     if (playing) { for (const [k, a, d] of [['ArrowLeft', 'yaw', 1], ['ArrowRight', 'yaw', -1], ['ArrowUp', 'pitch', 1], ['ArrowDown', 'pitch', -1]]) if (keys[k]) P[a] += d * dt * 2; P.pitch = clamp(P.pitch, -1.55, 1.55); stepPlayer(); eyeP = [P.pos[0], P.pos[1] + 1.6 + (P.fly ? 0 : Math.abs(Math.sin(P.bob)) * .035 * opt.bob), P.pos[2]]; lookFrom(); if (shake > 0) cam = cam.map(v => v + (Math.random() - .5) * .11 * shake * calm * opt.shake / 100); }
     else if (!started) { P.yaw = .75 + Math.sin(now * .05) * .5; P.pitch = -.16; const d = 15; cam = [P.pos[0] + Math.sin(P.yaw) * d, P.pos[1] + 9.5, P.pos[2] + Math.cos(P.yaw) * d]; vYaw = P.yaw; vPitch = P.pitch; const f = viewF(), clear = () => { for (let k = 0; k < 9; k++) for (const w of [-1.5, 0, 1.5]) if (solid(...cam.map((v, i) => Math.floor(v + f[i] * k + (i === 1 ? w : 0))))) return false; return true; }; let up = 0; while (up < 34 && !clear()) { cam[1]++; up++; } lift = lift < 0 ? up : mix(lift, up, .03); cam[1] += lift - up; }
-    stepOdd(); sky(); stepHollow(); stepMobs(env.night); stepBolts(); P.inv = Math.max(0, (P.inv || 0) - dt); P.dash = Math.max(0, (P.dash || 0) - dt); P.wave = Math.max(0, (P.wave || 0) - dt); chop = mining ? (chop - dt * 2.5 + 1) % 1 || .999 : chop > .04 ? Math.max(0, chop - dt * 3.4) : 0; if (!mining && chop > 0) P.swing = Math.max(P.swing, chop), chop = 0; P.hurt = Math.max(0, P.hurt - dt * 1.6); P.swing = Math.max(0, P.swing - dt * 3.1);
+    stepOdd(); sky(); stepHollow(); stepMobs(env.night); stepMoves(); stepBolts(); P.inv = Math.max(0, (P.inv || 0) - dt); P.dash = Math.max(0, (P.dash || 0) - dt); P.wave = Math.max(0, (P.wave || 0) - dt); chop = mining ? (chop - dt * 2.5 + 1) % 1 || .999 : chop > .04 ? Math.max(0, chop - dt * 3.4) : 0; if (!mining && chop > 0) P.swing = Math.max(P.swing, chop), chop = 0; P.hurt = Math.max(0, P.hurt - dt * 1.6); P.swing = Math.max(0, P.swing - dt * 3.1);
     if (playing) act(); stepWeapons(); gl0 = gl0.map((v, i) => Math.abs(cam[i] - v) > 150 ? cam[i] : mix(v, cam[i], dt * .02)); render(); overlay();
   }
   stats.cpu = mix(stats.cpu, performance.now() - c0, .05); stats.ms = mix(stats.ms, raw, .08);
