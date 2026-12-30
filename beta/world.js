@@ -103,6 +103,13 @@ TIERS.forEach((T, t) => WEARS.forEach((w, k) => BLOCKS.push({ n: `${T.n} ${w}`, 
 BLOCKS[25].lv = 2;
 BLOCKS.forEach(b => { if (b.t) { const T = b.t.map(x => TILES.indexOf(x)); b.tex = T.length === 1 ? [T[0], T[0], T[0]] : T; } });
 
+// The plan of one Delve: a 5 by 5 maze that depends on the world and the number of the Delve. Used by the game and the world builder.
+function delveMap(seed, k) {
+  let a = (seed ^ Math.imul(k + 11, 0x9E3779B1)) >>> 0; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], open = {}, seen = { '2,4': 0 }, from = {}, st = [[2, 4]]; while (st.length) { const [i, j] = st[st.length - 1], o = D.filter(([x, z]) => i + x >= 0 && i + x < 5 && j + z >= 0 && j + z < 5 && seen[(i + x) + ',' + (j + z)] === undefined); if (!o.length) { st.pop(); continue; } const [x, z] = o[R() * o.length | 0], n = [i + x, j + z]; seen[n.join()] = seen[i + ',' + j] + 1; from[n.join()] = [i, j]; open[[i, j, n[0], n[1]].join()] = open[[n[0], n[1], i, j].join()] = 1; st.push(n); }
+  const all = Object.keys(seen).filter(c => c !== '2,4').sort((p, q) => seen[q] - seen[p]), kids = {}; for (const c in from) kids[from[c].join()] = 1; const end = all.find(c => !kids[c]), E = end.split(',').map(Number), F = from[end], rest = all.filter(c => c !== end), rooms = [{ i: 2, j: 4, t: 'start' }, { i: E[0], j: E[1], t: 'end' }]; for (let i = rest.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  rest.forEach((c, n) => { const [i, j] = c.split(',').map(Number); rooms.push({ i, j, t: n < 3 ? 'lamp' : n < 10 ? 'foe' : n < 14 ? 'spike' : n < 17 ? 'loot' : 'rest' }); }); return { open, rooms, end: E, gate: [F[0], F[1], E[0] - F[0], E[1] - F[1]] };
+}
 // Runs inside a Worker (its source is turned into a blob, so it must not touch outside variables).
 function worldWorker(BLOCKS, CH, SEA) {
   const S = 48, SS = S * S, NB = BLOCKS.length;
@@ -169,7 +176,7 @@ function worldWorker(BLOCKS, CH, SEA) {
   function townAt(cx, cz) {
     const id = cx + ':' + cz; if (towns.has(id)) return towns.get(id); let out = null; const h1 = s => hash(cx * 7 + 3, 4000 + s, cz * 5 - 2);
     if (ver > 4 && !skip.has(id) && h1(1) < .85) for (let n = 0; n < 6 && !out; n++) {
-      const x = cx * 224 + 34 + (h1(10 + n) * 156 | 0), z = cz * 224 + 34 + (h1(20 + n) * 156 | 0), y = heightAt(x, z), t = h1(2) < .6 ? 0 : h1(2) < .8 ? 1 : 2, bio = biomeAt(x, z), far = t ? 8 : 15; if (y < SEA + 4 || y > 60 || Math.hypot(x - home[0], z - home[1]) < 48 || Math.hypot(x - HOLX, z - HOLZ) < 420) continue;
+      const x = cx * 224 + 34 + (h1(10 + n) * 156 | 0), z = cz * 224 + 34 + (h1(20 + n) * 156 | 0), y = heightAt(x, z), t = h1(2) < .6 ? 0 : h1(2) < .8 ? 1 : 2, bio = biomeAt(x, z), far = t ? 8 : 15; if (y < SEA + 4 || y > 60 || Math.hypot(x - home[0], z - home[1]) < 48 || Math.hypot(x - HOLX, z - HOLZ) < 420 || Math.abs(x + 12000) < 400 || Math.abs(x + 16000) < 400) continue;
       let ok = true; for (let i = 0; i < 8 && ok; i++) { const a = i * .785, h = heightAt(Math.round(x + Math.cos(a) * far), Math.round(z + Math.sin(a) * far)); if (Math.abs(h - y) > (t ? 4 : 5) || h < SEA + 2) ok = false; } if (!ok) continue;
       const plots = [], m = t === 0 ? 4 + (h1(3) * 3 | 0) : t === 1 ? 2 : 1, a0 = h1(4) * 6.283; for (let i = 0; i < m; i++) { const a = a0 + i / m * 6.283 + (h1(30 + i) - .5) * .3, r = t === 0 ? 14 + h1(40 + i) * 3 : t === 1 ? 7 : 0, px = Math.round(x + Math.cos(a) * r), pz = Math.round(z + Math.sin(a) * r), ex = x - px, ez = z - pz, d = Math.abs(ex) > Math.abs(ez) ? [Math.sign(ex), 0] : [0, Math.sign(ez) || 1]; plots.push({ x: px, z: pz, y: heightAt(px, pz), d }); }
       out = { id, x, z, y, t, f: bio === 2 || bio === 12 || bio === 10 ? 1 : bio === 7 ? 2 : 0, plots, R: t === 0 ? 23 : 13 };
@@ -227,7 +234,25 @@ function worldWorker(BLOCKS, CH, SEA) {
     let top = 0; for (let i = B.length - 1; i >= 0; i--) if (B[i]) { top = i >> 8; break; }
     return { B, top };
   }
+  function delve(cx, cz) {      // rooms cut out of deepstone, far away from everything
+    const B = new Uint8Array(256 * CH), ox = cx * 16, oz = cz * 16, k = Math.floor((oz + 8) / 160), M = k >= 0 ? delveMap(seed, k) : null, set = (x, y, z, b) => { x -= ox; z -= oz; if (x >= 0 && z >= 0 && x < 16 && z < 16) B[y << 8 | z << 4 | x] = b; }; for (let y = 0; y < 46; y++) for (let i = 0; i < 256; i++) B[y << 8 | i] = 24;
+    if (M) { const C = (i, j) => [-12000 + (i - 2) * 14, k * 160 + 80 + (j - 2) * 14]; for (const r of M.rooms) { const [x, z] = C(r.i, r.j); if (x < ox - 24 || x > ox + 40 || z < oz - 24 || z > oz + 40) continue; const h = r.t === 'end' ? 8 : 5;
+      for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) { const w = Math.abs(a) === 5 || Math.abs(b) === 5; for (let y = 0; y < h; y++) set(x + a, 31 + y, z + b, w ? hash(x + a, y, z + b) < .25 ? 19 : 4 : 0); set(x + a, 30, z + b, r.t === 'spike' ? 52 : r.t === 'end' ? 28 : hash(x + a, 1, z + b) < .2 ? 30 : 19); set(x + a, 31 + h, z + b, 4); }
+      for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (M.open[[r.i, r.j, r.i + dx, r.j + dz].join()]) for (let q = 5; q < 8; q++) for (let w = -1; w <= 1; w++) { const X = x + dx * q + (dz ? w : 0), Z = z + dz * q + (dx ? w : 0), g = q === 7 && (M.gate.join() === [r.i, r.j, dx, dz].join() || M.gate.join() === [r.i + dx, r.j + dz, -dx, -dz].join()); set(X, 30, Z, 19); for (let y = 0; y < 4; y++) set(X, 31 + y, Z, g ? 30 : 0); set(X, 35, Z, 4); }
+      for (const [a, b] of [[4, 4], [-4, -4], [4, -4], [-4, 4]]) if (r.t !== 'foe' || a === b) set(x + a, 31 + h - 1, z + b, r.t === 'end' ? 29 : r.t === 'start' || r.t === 'rest' ? 14 : 20); if (r.t === 'lamp') { set(x, 31, z, 30); set(x, 32, z, 19); } if (r.t === 'loot') { set(x, 31, z, 30); set(x, 32, z, [26, 15, 31][hash(x, 3, z) * 3 | 0]); set(x + 2, 31, z, 26); set(x - 2, 31, z, 49); set(x, 31, z + 2, 49); } if (r.t === 'rest') { set(x + 2, 31, z, 23); set(x - 2, 31, z, 23); set(x + 2, 30, z, 3); set(x - 2, 30, z, 3); } } }
+    const e = edits.get(cx + ',' + cz); if (e) for (const i in e) B[i] = e[i]; return { B, top: 46 };
+  }
+  function party(cx, cz) {      // a round track, a wall on each side, and a field in the middle
+    const B = new Uint8Array(256 * CH), ox = cx * 16, oz = cz * 16; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const X = ox + x + 16000, Z = oz + z, i = z << 4 | x, set = (y, b) => { B[y << 8 | i] = b; }, o = Math.hypot(X / 66, Z / 48), n = Math.hypot(X / 54, Z / 36), r = Math.hypot(X, Z); if (r > 92) continue; const lo = Math.max(2, 30 - Math.floor(18 * Math.max(0, 1 - (r / 92) ** 4)) - 2); for (let y = lo; y < 30; y++) set(y, 4); const track = o < 1 && n > 1, a = Math.floor((Math.atan2(Z / 42, X / 60) + 3.1416) * 14);
+      set(30, track ? Math.abs(Z) < 2 && X > 0 ? (X + Z & 1) ? 28 : 24 : 19 : n < 1 ? (Math.floor(X / 6) + Math.floor(Z / 6) & 1 ? 41 : 1) : 1);
+      const wall = o >= 1 && Math.hypot(X / 67.5, Z / 49.5) < 1 || n <= 1 && Math.hypot(X / 52.5, Z / 34.5) > 1; if (wall) { set(31, a & 1 ? 33 : 26); set(32, a & 1 ? 33 : 26); if (a % 7 === 0) set(33, 14); }
+      if (n < 1 && !wall) { for (const [p, q, w, h] of [[14, 9, 1, 4], [14, -9, 1, 4], [24, 0, 1, 3], [6, 17, 4, 1], [6, -17, 4, 1]]) if (Math.abs(Math.abs(X) - p) <= w && Math.abs(Z - q) <= h) { set(31, 18); if (Math.abs(Z - q) === h) set(32, 14); } }
+      if (o > 1.12 && r < 88 && hash(X, 5, Z) < .16) set(31, [21, 22, 45][hash(X, 6, Z) * 3 | 0]); }
+    const e = edits.get(cx + ',' + cz); if (e) for (const i in e) B[i] = e[i]; return { B, top: 40 };
+  }
   function gen(cx, cz) {
+    if (Math.abs(cx + 1000) < 8 && Math.abs(cz) < 8) return party(cx, cz);
+    if (Math.abs(cx + 750) < 7 && cz > -3) return delve(cx, cz);
     if (Math.abs(cx - 500) < 11 && Math.abs(cz - 500) < 11) return hollow(cx, cz);
     const B = new Uint8Array(256 * CH), ox = cx * 16, oz = cz * 16, W = 26, Hs = new Uint8Array(W * W);
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) Hs[z * W + x] = heightAt(ox + x - 5, oz + z - 5);

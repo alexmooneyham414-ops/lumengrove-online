@@ -32,7 +32,7 @@ function stepWx() {
 
 // ---------- lumens and achievements ----------
 const LUM = Object.assign({ v: 0, got: {}, all: 0, gift: 0 }, store.get('lumengrove.lum') || {}); if (!LUM.got || typeof LUM.got !== 'object') LUM.got = {}; LUM.v = Math.max(0, Math.floor(+LUM.v) || 0);
-const keepLum = () => store.set('lumengrove.lum', LUM); function pay(n, quiet) { n = Math.floor(n); LUM.v += n; LUM.all += Math.max(0, n); keepLum(); $('lum').textContent = LUM.v; if (!quiet) toast(`+${n} lumens`, 1.4); }
+const keepLum = () => store.set('lumengrove.lum', LUM); function pay(n, quiet) { n = Math.floor(n); LUM.v += n; LUM.all += Math.max(0, n); keepLum(); $('lum').textContent = LUM.v; pop('lum'); if (!quiet) toast(`+${n} lumens`, 1.4); }
 const wan = () => S.mode === 'wander', sum = (o, l) => l.reduce((a, i) => a + ((o || {})[i] || 0), 0), madeAny = l => l.some(i => S.made[i]) ? 1 : 0, wearAll = t => wornTiers().filter(q => q === t).length;
 const ACH = [
   ['log', 'First swing', 'Dig up a palewood log', 10, () => S.dug[7], 1], ['plank', 'Carpenter', 'Make palewood planks', 10, () => S.made[11], 1], ['wick', 'Light keeper', 'Place 5 torches', 15, () => S.wicks, 5], ['wick2', 'Night lamp', 'Place 50 torches', 60, () => S.wicks, 50],

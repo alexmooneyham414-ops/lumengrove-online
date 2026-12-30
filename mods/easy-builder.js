@@ -1,1 +1,1 @@
-lumenMod({"by": "Lumengrove", "n": "Easy Builder", "about": "Dig five times faster, and foes do no harm.", "items": [], "rules": {"dig": 5, "foe": 0, "run": 1.3}});
+lumenMod({"by": "Lumengrove", "n": "Easy Builder", "about": "Dig five times faster, and foes do no harm.", "items": [], "rules": {"dig": 5, "foe": 0, "run": 1.3}, "snd": {"w": 1, "f": 660, "to": 990, "d": 0.14, "n": 0.05, "r": 2, "v": 0}});

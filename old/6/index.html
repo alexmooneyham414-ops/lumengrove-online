@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lumengrove, old update 6</title>
+<meta name="claude:search" content="Lumengrove is a first-person block-building sandbox game played in the browser. You dig, craft, build, explore nine biomes, mine ores through seven tool materials and fight a dozen creatures and a boss with glowing weapons. It has soft sun shadows, light beams, reflective water, third-person views, graphics presets from plain to ray traced, world slots and an info screen. Play with friends through a room code, change your character's look and learn from a voiced tutorial. Voxel sandbox, survival, crafting and creative building game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Grenze+Gotisch:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <svg id="aim" viewBox="0 0 48 48" aria-hidden="true"><circle class="dot" cx="24" cy="24" r="2"/><path class="tick" d="M24 8v6M24 34v6M8 24h6M34 24h6"/><circle id="ring" cx="24" cy="24" r="17" pathLength="100" stroke-dasharray="0 100"/></svg>
+  <div id="nums"></div><div id="boss" hidden><strong>The Dusk King</strong><u></u></div>
+  <div id="left"><div id="vital"><div id="glow" role="img" aria-label="Your light"><s></s><b id="glowN">100</b></div>
+    <div id="tally"><span id="iGlim"></span><b id="glim">0</b><small>glimmer</small><b id="kills">0</b><small>defeated</small><span id="shieldBox" hidden><b id="shield"></b><small>armour</small></span></div></div>
+    <div id="goal" hidden><small>Goal</small><strong id="goalT"></strong><u></u><span id="goalN"></span></div></div>
+  <div id="right"><div id="dial"><canvas id="map" width="300" height="300"></canvas><i class="orbit"></i><i class="north">N</i></div><div id="clock"></div><div id="fps"></div></div>
+  <div id="debug" hidden><pre id="dbgL"></pre><pre id="dbgR"></pre><canvas id="graph" width="360" height="70"></canvas></div>
+  <div id="name"><strong id="nameB"></strong><span id="nameS"></span></div><div id="mine" hidden><b></b><u></u><small></small></div><div id="toast" role="status"></div><div id="bar"></div><button id="ownTag" hidden>Owner</button><div id="roomTag" hidden></div><div id="score" hidden></div>
+  <div id="tut" hidden><p id="tutSay" aria-live="polite"></p><div><strong id="tutDo"></strong><u></u><small id="tutKey"></small></div><button id="tutSkip"></button></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="tJump">Jump</button><button id="tDown">Down</button><button id="tBag">Bag</button><button id="tMenu">Menu</button><button id="tView">View</button><button id="tDash">Dash</button><button id="tLight">Torch</button><button id="tMorph" hidden>Morph</button><button id="tSpec" hidden>Special</button></div>
+<section class="over" id="bag" hidden><div class="panel"><header><h2>Bag</h2><button id="bagX">Close</button></header>
+  <nav id="tabs"><button data-t="arms">Weapons</button><button data-t="wear">Armour</button><button data-t="blocks">Blocks</button><button data-t="orb">Creatures</button><button data-t="make">Make</button></nav>
+  <p id="bagTip"></p><div id="shelf"><div id="items"></div><aside id="info"></aside></div><div id="recipes"></div></div></section>
+<main id="menu"><div class="card">
+  <h1>Lumengrove</h1><b id="ownBadge" hidden>Owner</b><p id="tag">Dig, build and fight for the light.</p>
+  <div class="go"><button id="goWander"><span class="art" id="artW"></span><strong id="tWander">Wander</strong><small>Gather, craft, survive the dark</small></button><button id="goBuild"><span class="art" id="artB"></span><strong id="tBuild">Build</strong><small>Every block, free flight, no danger</small></button></div>
+  <div class="row big"><button id="openFriends">Play with friends</button><button id="openLook">Your look</button><button id="openMods">Mods</button><button id="openTut">Tutorial</button><button id="openOwner" hidden>Owner panel</button></div>
+  <div class="row"><button id="openSet">Settings</button><button id="openWorlds">Worlds</button><button id="openKeys">Controls</button><button id="full">Full screen</button></div><p id="worldName"></p>
+</div></main>
+<section class="over" id="set" hidden><div class="panel"><header><h2>Settings</h2><button id="setX">Done</button></header><div id="presets"></div><p id="setNote"></p><nav id="setTabs"></nav><div id="setBody"></div></div></section>
+<section class="over" id="worlds" hidden><div class="panel small"><header><h2>Worlds</h2><button id="worldsX">Done</button></header><h3>For a new world</h3><label>Land <select id="type"><option value="normal">Mixed lands (all biomes)</option><option value="flat">Flat plains</option><option value="islands">Islands</option><option value="peaks">Mountains</option></select></label><label>Seed <input id="seed" type="text" maxlength="24" placeholder="Leave empty for a surprise"></label><div id="slots"></div></div></section>
+<section class="over" id="friends" hidden><div class="panel small"><header><h2>Friends</h2><button id="friendsX">Done</button></header>
+  <label>Your name <input id="myName" type="text" maxlength="16" placeholder="Player" autocomplete="off"></label>
+  <p id="netState" role="status"></p><div id="netOff"><h3>Invite friends to this world</h3><p>You host. Friends join with a code and play in your world while you have the game open.</p><div class="row"><button id="hostW">Host in Wander</button><button id="hostB">Host in Build</button><button id="hostP">Host PvP</button></div><p>In PvP you fight each other. Everyone gets every weapon, and the first to 10 knockouts wins.</p>
+  <h3>Join a friend</h3><div class="join"><input id="code" type="text" maxlength="5" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="joinGo">Join</button></div></div>
+  <div id="netOn" hidden><p id="codeBig"></p><p id="netSay"></p><ul id="people"></ul><div class="row"><button id="netPlay">Play</button><button id="copyLink">Copy link</button><button id="copyCode">Copy code</button><button id="pvpB">PvP: off</button><button id="leave">Leave</button></div><div id="netMods"></div></div>
+  <p id="netNote" role="status"></p></div></section>
+<section class="over" id="mods" hidden><div class="panel"><header><h2>Mods</h2><button id="modsX">Done</button></header>
+  <nav id="modTabs"><button data-t="get">Get mods</button><button data-t="all">From players</button><button data-t="mine">My mods</button><button data-t="make">Make a mod</button></nav><p id="modSay" role="status"></p><div id="modBody"></div></div></section>
+<section class="over" id="morph" hidden><div class="panel small"><header><h2>Boss forms</h2><button id="morphX">Close</button></header><div id="morphBody"></div></div></section>
+<section class="over" id="owner" hidden><div class="panel"><header><h2>Owner</h2><button id="ownX">Close</button></header><nav id="ownTabs"><button data-t="mob">Creatures</button><button data-t="item">Items</button><button data-t="world">World</button></nav><div id="ownTop"><input id="ownFind" type="text" placeholder="Search" aria-label="Search" autocomplete="off"><div id="ownN"></div></div><p id="ownSay" role="status"></p><div id="ownBody"></div></div></section>
+<section class="over" id="look" hidden><div class="panel"><header><h2>Your look</h2><button id="lookX">Done</button></header><div id="wear"><div><canvas id="doll" width="390" height="510" aria-label="Your character. Drag to turn."></canvas><button id="dice">Surprise me</button></div><div id="parts"></div></div></div></section>
+<section class="over" id="keys" hidden><div class="panel"><header><h2>Controls</h2><button id="keysX">Done</button></header><dl>
+<dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump, swim, fly up</dd><dt>Shift</dt><dd>Run, or fly down</dd><dt>Left mouse</dt><dd>Hold to dig, or use your weapon</dd><dt>Right mouse</dt><dd>Place, eat or feed</dd><dt>1 to 9, wheel</dt><dd>Choose an item</dd><dt>E</dt><dd>Bag and making</dd><dt>Q</dt><dd>Pick the block you look at</dd><dt>C or F5</dt><dd>Change view: your eyes, behind you, in front of you</dd><dt>R</dt><dd>Dash out of danger</dd><dt>X</dt><dd>Get out of a vehicle</dd><dt>Z</dt><dd>Zoom in</dd><dt>V</dt><dd>Full screen</dd><dt>F3 or `</dt><dd>Info screen: frame rate, place, biome, creatures</dd><dt>N</dt><dd>Creature names</dd><dt>B</dt><dd>Wave to your friends</dd><dt>H</dt><dd>Hide the interface</dd><dt>F</dt><dd>Fly (Build)</dd><dt>T, P</dt><dd>Skip two hours, stop time (Build)</dd><dt>G</dt><dd>Call a surprise foe (Build). To choose one, use the creature orbs in your bag</dd><dt>O</dt><dd>Owner panel, if this game is yours</dd><dt>Touch</dt><dd>Left side moves, right side looks. Tap to place or strike, hold to dig or charge.</dd></dl></div></section>
+<script src="world.js"></script><script src="mobs.js"></script><script src="art.js"></script><script src="shaders.js"></script><script src="game.js"></script><script src="mods.js"></script><script src="look.js"></script><script src="../../lib/peerjs.min.js"></script><script src="p2p.js"></script><script src="net.js"></script><script src="owner.js"></script><script src="boss.js"></script><script src="tutor.js"></script>
+<script>window.LUMEN_VER="old6"</script><script src="../../versions.js"></script><script src="../../config.js"></script><script src="../../account.js"></script>
+</body></html>

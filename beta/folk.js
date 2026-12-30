@@ -36,7 +36,7 @@ function folkAim() { const f = forward(); let b = null, bd = 4.2; for (const m o
 function folkUse() { const m = playing && !TUT && folkAim(); if (!m) return false; folkTalk(m); return true; }
 function folkDuck(m, by) { if (duckT > 0) return; duckT = 1.2; m.v = [0, 0, 0]; puff(mid(m), MOBS[m.k].lc, .8, 6); sound('chirp'); if (!by) toast(`${nameOf(m)} ducks. "Hey! Trade, not trouble."`, 2.5); }
 function folkTalk(m) {
-  if (m) { folkOn = m; mouse = [0, 0]; for (const k in keys) keys[k] = false; bagOpen = true; playing = false; $('bag').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); $('folk').hidden = false; $('folkN').textContent = `${nameOf(m)}, ${jobOf(m)[0]}`; $('folkSay').textContent = '“' + SAY[m.k][Math.random() * SAY[m.k].length | 0] + '”'; sound('chirp'); drawFolk(); $('folkX').focus({ preventScroll: true }); }
+  if (m) { folkOn = m; mouse = [0, 0]; for (const k in keys) keys[k] = false; bagOpen = true; playing = false; $('bag').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); $('folk').hidden = false; $('folkN').textContent = `${nameOf(m)}, ${jobOf(m)[0]}`; $('folkSay').textContent = '“' + SAY[m.k][Math.random() * SAY[m.k].length | 0] + '”'; sound('chirp'); drawFolk(); $('folkX').focus({ preventScroll: true }); sagaFolk(); }
   else { $('folk').hidden = true; folkOn = null; if (bagOpen) bag(false); }
 }
 function drawFolk() {

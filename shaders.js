@@ -245,7 +245,7 @@ void main(){
   if(uSunS.z>.01&&uUnder<.5){float k=0.;for(int i=0;i<9;i++)k+=step(.99999,texture(uDep,clamp(uSunS.xy+vec2(float(i%3)-1.,float(i/3)-1.)*.006,0.,1.)).r);k*=uSunS.z/9.;   // lens flare, hidden when the sun is
    if(k>.001){vec2 a=vec2(uAsp,1),p=uv-.5,s=uSunS.xy-.5;c+=uLightC*k*(.02*exp(-abs(p.y-s.y)*110.)*exp(-abs(p.x-s.x)*3.)+.03*exp(-length((p-s)*a)*6.));
     for(int i=0;i<5;i++){float f=float(i);float r=length((p+s*(.35+f*.33))*a),z=.02+.025*mod(f*1.7,2.3);c+=k*mix(vec3(.9,.35,.2),vec3(.2,.7,.9),f/4.)*.045*smoothstep(z,z*.8,r)*(.5+.5*smoothstep(z*.5,z,r));}}}
-  if(uBloomK>0.)c+=texture(uBloom,uv).rgb*.075*uBloomK;vec2 v=uv-.5;c*=1.-dot(v,v)*.42*uVig;c=aces(c*uExp*.92);c=max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,uVib),0.);
+  if(uBloomK>0.)c+=texture(uBloom,uv).rgb*.075*uBloomK;vec2 v=uv-.5;c*=1.-dot(v,v)*.42*uVig;c=aces(c*uExp*.92);c=max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,uVib),0.);if(uBloomK>0.){float g=dot(c,vec3(.3,.59,.11));c*=mix(vec3(.93,.98,1.09),vec3(1.05,1.01,.95),smoothstep(.04,.6,g));c=mix(c,c*c*(3.-2.*c),.16);}
   c=mix(c,vec3(.24,.03,.22),uHurt*smoothstep(.15,.75,length(v)*1.3));c=pow(c,vec3(1./2.2));o=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.,1);}`],
 };
 })();

@@ -1,0 +1,1 @@
+lumenMod({"by": "Lumengrove", "n": "Deep Digger", "about": "Dig three times faster, get triple ore, and ride home in a mine cart.", "items": [{"t": "v", "id": "cart", "n": "Rattle Cart", "k": 0, "sp": 14, "j": 2, "z": 0.8, "c": ["#6b6478", "#d98a3c", "#ffe9a0"], "cost": 0}], "rules": {"dig": 3, "luck": 3}});
