@@ -6,6 +6,7 @@ const NOTES = [
     ['Wander', 'Survive on your own. Gather, make things, and stay near light at night.', 'goWander'],
     ['Build', 'Every block, flying, and no danger. Good for trying things out.', 'goBuild'],
     ['Friends', 'Put in your name, then join a public server, host your own, or type a friend\'s code.', 'openFriends'],
+    ['Racing', 'Its own game: a garage, cars to upgrade, and rivals as good or bad as you like.', 'openRace'],
     ['Mods', 'Add weapons, vehicles and rules. Make your own, or ask the AI to make one.', 'openMods'],
     ['Shop', 'Spend lumens on ores, characters and things to wear. Achievements are here too.', 'openShop'],
     ['Your look', 'Change your skin, hair, clothes and colours. It is saved for next time.', 'openLook'],
@@ -46,6 +47,12 @@ const NOTES = [
     ['Play with a friend', 'One of you hosts and reads out the code. The other types it in under Join a friend.'],
     ['Keep it open', 'The world runs on the host\'s computer, so it closes when the host leaves.'],
     ['Fight each other', 'Host PvP. The first to 10 knockouts wins.']]],
+  ['Racing', [
+    ['Drive', 'W is gas, S is brake, A and D steer, Space is the handbrake.'],
+    ['Cameras', 'Press C to change the view. There are six.'],
+    ['Stuck?', 'Press R and you are put back on the road.'],
+    ['Get faster', 'Finish races to earn parts. Spend them on the engine, tyres, springs and more.'],
+    ['Rivals', 'In the garage press Race. Choose how many, how good, and how big they are.']]],
   ['Mods', [
     ['Get one', 'Mods, Get mods, then switch it on. Its items show up in your bag.'],
     ['Make one', 'Make a mod lets you choose every part. Ask AI builds one from a sentence.'],
