@@ -1,5 +1,5 @@
 // Weather and events, lumens (the money), achievements, the shop, and the owner's powers over a world:
-// storms, gifts, messages, kicks and bans. The host's game decides for a room. With an account service, the
+// storms, gifts, messages and kicks. The host's game decides for a room. With an account service, the
 // owner can also send an event to everybody who is playing, through one small public note only they can write.
 const DEV = (() => { try { let d = localStorage.getItem('lumenacct.dev'); if (!/^[a-z0-9]{12}$/.test(d || '')) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), v => 'abcdefghijklmnopqrstuvwxyz0123456789'[v % 36]).join(''); localStorage.setItem('lumenacct.dev', d); } return d; } catch { return 'nodevice0000'; } })();
 
@@ -79,10 +79,8 @@ addEventListener('keydown', e => { if (!$('shop').hidden) { e.stopImmediatePropa
 $('lum').textContent = LUM.v;
 
 // ---------- who may play here ----------
-const DAY = 864e5, bans = () => { const b = store.get('lumengrove.bans') || {}, o = {}; for (const [k, v] of Object.entries(b)) if (v && v.u > Date.now()) o[k] = v; return o; }, keepBan = (id, n, u) => { const b = bans(); if (u) b[id] = { n, u }; else { delete b[id]; if (NET && NET.unshut) NET.unshut(id); } store.set('lumengrove.bans', b); };
-const kicked = new Map(), bannedTill = id => Math.max(OWN.is && (bans()[id] || {}).u || 0, kicked.get(id) || 0);   // a kick lasts a few seconds: they can come back
-const whenS = u => new Date(u).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-function metOne(r) { if (!OWN.is || !r.dev || r.dev === DEV) return; const m = (store.get('lumengrove.met') || []).filter(q => q.i !== r.dev); m.unshift({ i: r.dev, n: r.name, t: Date.now() }); store.set('lumengrove.met', m.slice(0, 30)); }
+const DAY = 864e5, kicked = new Map(), kickedTill = id => kicked.get(id) || 0, kick = (id, n) => { kicked.set(id, Date.now() + 8000); return `${n} was kicked. They can join again.`; };   // a kick lasts a few seconds: they can come back
+
 // orders from the host to everybody in the room
 function doCmd(a, host) {
   const [t, x, y, z] = a; if (t === 'say') $('shout').replaceChildren(el('b', '', host ? 'Owner' : 'Host'), el('span', '', String(x || '').slice(0, 90))), $('shout').classList.add('on'), shoutT = 7, sound('make');
@@ -96,14 +94,13 @@ const GIFTS = [[27, 16], [62, 3], [57, 5], [58, 3], [51, 2]];
 
 // ---------- everybody, everywhere: one public note ----------
 const LIVE = { d: {}, seen: null, t: 0 }; function takeLive(d) {
-  if (!d || typeof d !== 'object') return; LIVE.d = d; const b = (d.b || {})[DEV]; if (b && b.u > Date.now() && !OWN.is) shutOut(b.u); else $('banned').hidden = true;
+  if (!d || typeof d !== 'object') return; LIVE.d = d;
   const at = Date.now(); if (EVENTS[d.k] && d.u > at && d.u < at + 36e5 && WXE.id !== d.e) { WXE.id = d.e; WXE.k = d.k; WXE.end = d.u; if (started) toast(EVENTS[d.k][2], 5); if (d.k === 'boss' && started) bossVisit(); } else if (!d.k && WXE.k) { WXE.k = ''; }
   for (const c of Array.isArray(d.c) ? d.c.slice(-6) : []) if (c && c.n > LUM.gift && at - c.t < DAY && Array.isArray(c.a)) { if (!started || !playing || TUT || c.a[0] === 'item' && !wan()) continue; if (c.a[0] === 'here') continue; LUM.gift = c.n; keepLum(); doCmd(c.a, true); break; }
 }
-function shutOut(u) { if (NET) NET.stop('You are banned for now.'); if (playing || bagOpen) pause(); $('banWhen').textContent = `You can play the beta again on ${whenS(u)}. Your worlds are safe.`; $('banned').hidden = false; }
 async function lookLive() { if (!window.lumenLive || document.hidden) return; try { takeLive(JSON.parse((await window.lumenLive.get()) || '{}')); LIVE.ok = true; } catch (e) {} }
 addEventListener('load', () => { setTimeout(lookLive, 1500); setInterval(lookLive, 60000); }); setInterval(() => { if (LIVE.d.c) takeLive(LIVE.d); }, 5000);
-async function sendLive(f) { if (!window.lumenLive) throw Error('Everyone, everywhere only works on the website version, signed in as the owner.'); let d = {}; try { d = JSON.parse((await window.lumenLive.get()) || '{}'); } catch (e) { if (e.status !== 404) throw e.status === 403 ? Error(NEEDRULES) : Error('Could not reach the service. Try again.'); } for (const k in d.b || {}) if (!(d.b[k].u > Date.now())) delete d.b[k]; f(d); try { await window.lumenLive.put(JSON.stringify(d)); } catch (e) { throw Error(e.status === 403 ? NEEDRULES : 'Could not reach the service. Try again.'); } takeLive(d); }
+async function sendLive(f) { if (!window.lumenLive) throw Error('Everyone, everywhere only works on the website version, signed in as the owner.'); let d = {}; try { d = JSON.parse((await window.lumenLive.get()) || '{}'); } catch (e) { if (e.status !== 404) throw e.status === 403 ? Error(NEEDRULES) : Error('Could not reach the service. Try again.'); } delete d.b; f(d); try { await window.lumenLive.put(JSON.stringify(d)); } catch (e) { throw Error(e.status === 403 ? NEEDRULES : 'Could not reach the service. Try again.'); } takeLive(d); }
 const NEEDRULES = 'Firebase said no. Publish the new rules there first, then try again.';
 
 // ---------- proving who the owner is ----------
@@ -119,7 +116,7 @@ function isOwn(r, q, code) { if (q.o !== 1) return false; const keys = LIVE.d.pk
 
 // ---------- the owner's powers ----------
 function smite() { if (guest()) return toast('Only the host can do that', 2); const l = foes().filter(m => !m.r); if (!l.length) return toast('No foes nearby', 1.5); for (const m of l.slice(0, 40)) strikeAt(m.p[0], m.p[2], 0); const w = lastW; lastW = null; for (const m of l) hit(m, 1e5, [0, 1, 0], 2); lastW = w; shake = 1.5; }
-function banSwing() { if (!NET || NET.role !== 'host' || !OWN.is) return; const f = forward(); let b = null, bd = 9; for (const r of NET.players.values()) if (r.live) { const d = sub(r.pos, P.pos), l = len(d); if (l < bd && (l < 2 || (d[0] * f[0] + d[2] * f[2]) / l > .3)) { b = r; bd = l; } } if (!b) return; strikeAt(b.pos[0], b.pos[2], 0); OWN.tab = 'ply'; OWN.who = b.dev; ownerPanel(true); ownSay(`The Verdict landed on ${b.name}. Choose what happens.`); }
+function kickSwing() { if (!NET || NET.role !== 'host' || !OWN.is) return; const f = forward(); let b = null, bd = 9; for (const r of NET.players.values()) if (r.live) { const d = sub(r.pos, P.pos), l = len(d); if (l < bd && (l < 2 || (d[0] * f[0] + d[2] * f[2]) / l > .3)) { b = r; bd = l; } } if (!b) return; strikeAt(b.pos[0], b.pos[2], 0); toast(kick(b.dev, b.name), 3); }
 { const o = store.get('lumengrove.own') || {}; for (const k of ['smash', 'dig', 'turbo']) OWN[k] = !!o[k]; } const keepOwn = () => store.set('lumengrove.own', { smash: OWN.smash, dig: OWN.dig, turbo: OWN.turbo });
 const REALM = {
   pow(box, btn1) {
@@ -131,13 +128,8 @@ const REALM = {
       el('h3', '', 'Message'), el('div', 'row', null, m, btn1('Send', () => { const s = m.value.replace(/[~|]/g, ' ').trim(); if (s) go('Message sent', ...cmd(['say', s]))(); })), ...(room && !all ? [el('div', 'row', null, btn1('Bring everyone to me', () => { NET.order(['here', ...P.pos.map(v => v.toFixed(1))]); ownSay('Everyone is on their way to you.'); }))] : [])));
   },
   ply(box, btn1) {
-    const here = NET && NET.role === 'host' ? [...NET.players.values()].filter(r => r.live && r.dev).map(r => ({ i: r.dev, n: r.name, on: true })) : [], met = (store.get('lumengrove.met') || []).filter(m => !here.some(h => h.i === m.i)), world = bans(), live = Object.fromEntries(Object.entries(LIVE.d.b || {}).filter(([, v]) => v.u > Date.now())), all = !!OWN.all;
-    const ban = (p, ms, t) => async () => { const u = Date.now() + ms; if (OWN.sure !== p.i + ms + all) { OWN.sure = p.i + ms + all; return ownSay(`Press again to ban ${p.n} ${all ? 'from the whole beta' : 'from your worlds'} for ${t}.`); } OWN.sure = ''; if (all) { ownSay('Sending...'); try { await sendLive(d => { (d.b ||= {})[p.i] = { n: p.n, u }; }); } catch (e) { return ownSay(e.message); } } else keepBan(p.i, p.n, u); ownSay(`${p.n} is banned until ${whenS(u)}.`); drawOwner(); };
-    const row = p => el('div', 'who' + (p.i === OWN.who ? ' pick' : ''), null, el('strong', '', p.n), el('small', '', p.on ? 'Playing now' : 'Played with you before'), el('div', 'row', null, ...(p.on ? [btn1('Kick', () => { kicked.set(p.i, Date.now() + 8000); ownSay(`${p.n} was kicked. They can join again.`); setTimeout(() => { if (!$('owner').hidden) drawOwner(); }, 700); })] : []), ...[[36e5, '1 hour'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days']].map(([ms, t]) => btn1('Ban ' + t, ban(p, ms, t)))));
-    const off = (l, f) => Object.entries(l).map(([i, v]) => el('div', 'who', null, el('strong', '', v.n), el('small', '', 'Until ' + whenS(v.u)), el('div', 'row', null, btn1('Let them back in', () => f(i, v)))));
-    box.replaceChildren(el('div', 'ownW', null, el('div', 'row scope', null, btn1('Ban from my worlds', () => { OWN.all = false; drawOwner(); }, !all), btn1('Ban from the whole beta', () => { OWN.all = true; drawOwner(); }, all)),
-      el('h3', '', 'Players'), ...(here.length + met.length ? [...here.sort(a => a.i === OWN.who ? -1 : 1), ...met].map(row) : [el('p', '', 'Nobody yet. People show up here when they join a world you host.')]),
-      ...(Object.keys(world).length ? [el('h3', '', 'Banned from your worlds'), ...off(world, (i, v) => { keepBan(i); ownSay(`${v.n} can join again.`); drawOwner(); })] : []), ...(Object.keys(live).length ? [el('h3', '', 'Banned from the whole beta'), ...off(live, async (i, v) => { try { await sendLive(d => { if (d.b) delete d.b[i]; }); ownSay(`${v.n} can play again.`); } catch (e) { ownSay(e.message); } drawOwner(); })] : [])));
+    const here = NET && NET.role === 'host' ? [...NET.players.values()].filter(r => r.live && r.dev) : [];
+    box.replaceChildren(el('div', 'ownW', null, el('h3', '', 'Players'), ...(here.length ? here.map(p => el('div', 'who', null, el('strong', '', p.name), el('small', '', 'Playing now'), el('div', 'row', null, btn1('Kick', () => { ownSay(kick(p.dev, p.name)); setTimeout(() => { if (!$('owner').hidden) drawOwner(); }, 700); })))) : [el('p', '', 'Nobody yet. People show up here when they join a world you host.')])));
   }
 };
 
