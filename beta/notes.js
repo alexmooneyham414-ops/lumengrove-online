@@ -53,6 +53,10 @@ const NOTES = [
     ['Stuck?', 'Press R and you are put back on the road.'],
     ['Get faster', 'Finish races to earn parts. Spend them on the engine, tyres, springs and more.'],
     ['Rivals', 'In the garage press Race. Choose how many, how good, and how big they are.']]],
+  ['Map', [
+    ['Open the map', 'Press Tab, or click the small map in the corner. Tab closes it again.'],
+    ['Move it', 'Drag it. Roll the mouse wheel, or pinch, to zoom.'],
+    ['Find friends', 'Everyone in your world is on it with their name. They are hidden during PvP.']]],
   ['Mods', [
     ['Get one', 'Mods, Get mods, then switch it on. Its items show up in your bag.'],
     ['Make one', 'Make a mod lets you choose every part. Ask AI builds one from a sentence.'],

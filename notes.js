@@ -46,6 +46,10 @@ const NOTES = [
     ['Play with a friend', 'One of you hosts and reads out the code. The other types it in under Join a friend.'],
     ['Keep it open', 'The world runs on the host\'s computer, so it closes when the host leaves.'],
     ['Fight each other', 'Host PvP. The first to 10 knockouts wins.']]],
+  ['Map', [
+    ['Open the map', 'Press Tab, or click the small map in the corner. Tab closes it again.'],
+    ['Move it', 'Drag it. Roll the mouse wheel, or pinch, to zoom.'],
+    ['Find friends', 'Everyone in your world is on it with their name. They are hidden during PvP.']]],
   ['Mods', [
     ['Get one', 'Mods, Get mods, then switch it on. Its items show up in your bag.'],
     ['Make one', 'Make a mod lets you choose every part. Ask AI builds one from a sentence.'],
