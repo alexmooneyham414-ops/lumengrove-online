@@ -2,7 +2,7 @@
 // WebRTC. The free PeerJS meeting server only helps them find each other by code; the game itself never passes
 // through it. This offers the same few calls as the room service on claude.ai, so net.js works with either.
 (() => {
-  const OPT = Object.assign({ debug: 0 }, window.LUMEN_BROKER), MOST = 29, rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), v => v.toString(36)).join('');
+  const OPT = Object.assign({ debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } }, window.LUMEN_BROKER), MOST = 29, rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), v => v.toString(36)).join('');
   const oops = (code, text) => Object.assign(Error(text), { code, text }), T = () => performance.now(), wait = ms => new Promise(r => setTimeout(r, ms));
   const CANT = 'Could not reach the meeting server. Check your internet. Some school and work networks block it.', NONE = 'No game found with that code. Check it with your friend, and make sure they are hosting now.', FULL = 'That game is full.', DIRECT = 'Found the game, but could not connect to it. One of your networks is blocking direct connections. Try another network, such as a phone hotspot.';
   // only short text and numbers in known fields get through, whoever sends them
@@ -17,11 +17,13 @@
     const put = (n, p) => all.set(n, Object.freeze({ peer: n, sameTab: n === my, isMe: n === my, kind: 'viewer', guest: false, by: null, presence: Object.freeze(p), updatedAt: Date.now() }));
     const say = (c, m) => { const d = c.dataChannel; if (c.open && d && d.bufferedAmount < 9e4) try { c.send(m); } catch (e) {} };
     if (host) {
-      peer = await broker(id); up = true; put(my, {}); let count = 0; const labels = new Map();
+      peer = await broker(id); up = true; put(my, {}); peer.on('error', () => {}); let count = 0, asked = 0; const labels = new Map();
       peer.on('disconnected', () => { const again = () => { if (over || !peer.disconnected || peer.destroyed) return; try { peer.reconnect(); } catch (e) {} setTimeout(again, 5000); }; setTimeout(again, 1000); });
       peer.on('connection', c => {
         let me1 = null, budget = 60, last = T(); const k = String(c.metadata && c.metadata.key || '').slice(0, 40);
-        if (c.metadata && c.metadata.ask) return void c.on('open', () => { say(c, { info: Object.assign({ c: links.size + 1, m: MAX + 1 }, opt.info ? opt.info() : {}) }); setTimeout(() => c.close(), 1500); });
+        if (c.metadata && c.metadata.ask) { const info = Object.assign({ c: links.size + 1, m: MAX + 1 }, opt.info ? opt.info() : {}), t = T(); c.on('open', () => { say(c, { info }); setTimeout(() => c.close(), 1500); }); setTimeout(() => c.close(), 9000);
+          // the same answer again through the meeting server, for people whose network cannot reach this one directly
+          if (t - asked > 120 && !peer.disconnected) { asked = t; try { const r = peer.connect(c.peer, { reliable: true, serialization: 'json', metadata: { of: name, info } }); if (r) { r.on('error', () => {}); setTimeout(() => r.close(), 4000); } } catch (e) {} } return; }
         c.on('open', () => { if (over || !k) return c.close(); let n = labels.get(k); const old = n && links.get(n); if (old) old.c.close(); if (!old && links.size >= MAX) { say(c, { full: 1 }); return void setTimeout(() => c.close(), 800); } if (!n) labels.set(k, n = 'g' + ++count); me1 = { c, t: T() }; links.set(n, me1); me1.n = n; c.send({ you: n }); });
         c.on('data', m => { if (!me1 || links.get(me1.n) !== me1) return; const t = T(); budget = Math.min(60, budget + (t - last) * .04); last = t; if (--budget < 0) return; me1.t = t; if (m && m.bye) return drop(me1); put(me1.n, clean(m && m.s, [...FRIEND, 'q', 'k'])); });
         c.on('close', () => me1 && drop(me1)); c.on('error', () => {});
@@ -60,12 +62,13 @@
       _cut: () => { if (line) line.close(); },
     };
   }
-  // asks each named room how busy it is. null: nobody is hosting it. { busy }: it is there but cannot be reached from here.
-  async function peek(names) {
+  // asks each named room how busy it is, and tells each answer as it comes. null: nobody is hosting it. { busy }: no answer.
+  async function peek(names, each) {
     const p = await broker(undefined), got = {}; let left = names.length;
-    await new Promise(done => { const end = (n, v) => { if (n in got) return; got[n] = v; if (!--left) done(); }; setTimeout(() => { for (const n of names) end(n, { busy: 1 }); }, 8000);
+    await new Promise(done => { const end = (n, v) => { if (n in got || !names.includes(n)) return; got[n] = v; if (each) each(n, v); if (!--left) done(); }, tidy1 = i => ({ c: Math.min(30, i.c | 0), m: Math.min(30, i.m | 0), n: String(i.n || '').slice(0, 16), w: i.w === 'wander' ? i.j ? 'Journey' : 'Wander' : 'Build', f: !!i.f }), stop = setTimeout(() => { for (const n of names) end(n, { busy: 1 }); done(); }, 12500);
       p.on('error', e => { for (const n of names) if (e.type === 'peer-unavailable' && String(e.message).endsWith('lumengrove-' + n)) end(n, null); });
-      for (const n of names) { const c = p.connect('lumengrove-' + n, { reliable: true, serialization: 'json', metadata: { ask: 1 } }); if (c) c.on('data', m => { const i = m && m.info; if (i) end(n, { c: Math.min(30, i.c | 0), m: Math.min(30, i.m | 0), n: String(i.n || '').slice(0, 16), w: i.w === 'wander' ? 'Wander' : 'Build', f: !!i.f }); }); } });
+      p.on('connection', c => { const m = c.metadata; if (m && typeof m.of === 'string' && m.info && c.peer === 'lumengrove-' + m.of) end(m.of, tidy1(m.info)); c.on('error', () => {}); });
+      for (const n of names) { const c = p.connect('lumengrove-' + n, { reliable: true, serialization: 'json', metadata: { ask: 1 } }); if (c) { c.on('error', () => {}); c.on('data', m => { if (m && m.info) end(n, tidy1(m.info)); }); } } });
     p.destroy(); return got;
   }
   window.lumenRooms = { peek, use: async () => window.Peer && window.RTCPeerConnection ? { connected: () => navigator.onLine !== false, onConnection: () => () => {}, join } : null };

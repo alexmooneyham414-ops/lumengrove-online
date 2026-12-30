@@ -246,3 +246,5 @@ button,.slot{transition:transform .16s var(--soft),background-color .16s,color .
 @media(max-width:560px){#shopBody .hm~.mkd{order:-1;top:0;z-index:2;background:#2a183f;padding:6px;border-radius:8px}#shopBody .hm~.mkd canvas{max-width:120px}#shopBody .hmBy{order:-2}}
 
 .paceR{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.paceR small{flex:1 1 240px;font-size:15px;line-height:1.35}
+#pubL .yes{background:var(--gold);color:#2a1540}#pubL .sure{border:1px solid #ffc76666;border-radius:8px;padding:12px}#pubL .sure span{flex:1 1 100%}#pubL a{color:var(--gold)}
+#codeBig.pub{font-size:28px;letter-spacing:0}

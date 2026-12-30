@@ -88,6 +88,7 @@ function doCmd(a, host) {
   if (t === 'item') { const id = +x | 0, n = clamp(+y | 0, 1, 64); if (GIFTS.some(g => g[0] === id) && S.mode === 'wander') { gain(id, n); toast(`A gift for everyone: ${n} ${BLOCKS[id].n}`, 5); sound('make'); } }
   if (t === 'drop' && x === DEV && BLOCKS[+y | 0] && BLOCKS[+y | 0].eat && S.mode === 'wander') { gain(+y | 0, clamp(+z | 0, 1, 4)); toast(`+${clamp(+z | 0, 1, 4)} ${BLOCKS[+y | 0].n}`, 2); }
   if (t === 'tale' && !host && guest()) taleFor(x, +y);
+  if (t === 'to' && x === DEV) { const p = [+y, +z, +a[4]]; if (p.every(Number.isFinite) && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4) { if (P.ride) mount(0); P.hook = null; P.pos = [p[0], clamp(p[1], 1, CH + 40) + .2, p[2]]; P.vel = [0, 0, 0]; P.inv = 3; TRIP.fix = 1; sound('zap'); toast(host ? 'The owner moved you' : 'The host moved you', 3); } }
   if (t === 'heal') { S.glow = 100; toast('Your light is full again', 3); } if (t === 'here') { const p = [+x, +y, +z]; if (p.every(Number.isFinite) && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4) { if (P.ride) P.ride = 0; P.pos = [p[0] + Math.random() * 3 - 1.5, clamp(p[1], 1, CH + 40) + .3, p[2] + Math.random() * 3 - 1.5]; P.vel = [0, 0, 0]; P.inv = 2; toast('You were brought here', 3); } }
 }
 let shoutT = 0;
@@ -129,8 +130,8 @@ const REALM = {
       el('h3', '', 'Message'), el('div', 'row', null, m, btn1('Send', () => { const s = m.value.replace(/[~|]/g, ' ').trim(); if (s) go('Message sent', ...cmd(['say', s]))(); })), ...(room && !all ? [el('div', 'row', null, btn1('Bring everyone to me', () => { NET.order(['here', ...P.pos.map(v => v.toFixed(1))]); ownSay('Everyone is on their way to you.'); }))] : [])));
   },
   ply(box, btn1) {
-    const here = NET && NET.role === 'host' ? [...NET.players.values()].filter(r => r.live && r.dev) : [];
-    box.replaceChildren(el('div', 'ownW', null, el('h3', '', 'Players'), ...(here.length ? here.map(p => el('div', 'who', null, el('strong', '', p.name), el('small', '', 'Playing now'), el('div', 'row', null, btn1('Kick', () => { ownSay(kick(p.dev, p.name)); setTimeout(() => { if (!$('owner').hidden) drawOwner(); }, 700); })))) : [el('p', '', 'Nobody yet. People show up here when they join a world you host.')])));
+    const hosts = NET && NET.role === 'host', here = NET ? [...NET.players.values()].filter(r => r.live && r.dev) : [], beside = i => { const a = P.yaw + i * 1.1; return [P.pos[0] - Math.sin(a) * 2.2, P.pos[1], P.pos[2] - Math.cos(a) * 2.2]; };
+    box.replaceChildren(el('div', 'ownW', null, el('h3', '', 'Players'), ...(here.length > 1 ? [el('div', 'row', null, btn1('Bring everyone to me', () => { if (hosts) NET.order(['here', ...P.pos.map(v => v.toFixed(1))]); else here.forEach((p, i) => NET.send(p.dev, beside(i))); ownSay('Everyone is on their way to you.'); }))] : []), ...(here.length ? here.map(p => el('div', 'who', null, el('strong', '', p.name), el('small', '', 'Playing now'), el('div', 'row', null, btn1('Bring to me', () => { NET.send(p.dev, beside(0)); ownSay(`${p.name} is on the way to you.`); }), btn1('Go to them', () => goTo(p.pos, p.name)), btn1('Send to a place', () => { TRIP.who = p.dev; OWN.tab = 'trip'; drawOwner(); }), ...(hosts ? [btn1('Kick', () => { ownSay(kick(p.dev, p.name)); setTimeout(() => { if (!$('owner').hidden) drawOwner(); }, 700); })] : [])))) : [el('p', '', 'Nobody yet. People show up here when you are in a world together.')])));
   }
 };
 
