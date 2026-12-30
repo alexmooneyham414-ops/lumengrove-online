@@ -47,7 +47,7 @@ function applyMeshes(ms, sq) {
     const k = key(m.x, m.z); let c = chunks.get(k);
     if (!c) { c = { x: m.x, z: m.z, vao: gl.createVertexArray(), vbo: gl.createBuffer(), born: now }; gl.bindVertexArray(c.vao); gl.bindBuffer(gl.ARRAY_BUFFER, c.vbo); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 16, 8); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.bindVertexArray(null); chunks.set(k, c); }
     gl.bindBuffer(gl.ARRAY_BUFFER, c.vbo); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW);
-    Object.assign(c, { map: null, B: m.B, L: m.L, n: m.n, lo: m.lo, hi: m.hi, fl: m.fl, bio: m.bio });
+    Object.assign(c, { map: null, B: m.B, L: m.L, n: m.n, nf: m.nf, dlo: m.dlo, dhi: m.dhi, lo: m.lo, hi: m.hi, fl: m.fl, bio: m.bio });
     for (const p of pending) if (p[0] >> 4 === m.x && p[2] >> 4 === m.z) c.B[p[1] << 8 | (p[2] & 15) << 4 | p[0] & 15] = p[3];
   }
 }
@@ -378,10 +378,11 @@ function liveMobs(night) {
 function stepSparks() {
   for (const s of sparks) { s.l -= dt; s.v[1] -= (s.w ?? 13) * dt; if (s.w === 3.2) { s.v[0] += Math.sin(now * 5 + s.spin) * dt * 5; s.v[2] += Math.cos(now * 4 + s.spin) * dt * 5; s.v[1] = Math.max(-1.1, s.v[1]); } for (let i = 0; i < 3; i++) s.p[i] += s.v[i] * dt; if (solid(...s.p.map(Math.floor))) { for (let i = 0; i < 3; i++) s.p[i] -= s.v[i] * dt; s.v = s.hop && s.v[1] < -1 ? [s.v[0] * .6, -s.v[1] * s.hop, s.v[2] * .6] : [0, 0, 0]; if (!s.v[1]) s.spin = 0; } } sparks = sparks.filter(s => s.l > 0).slice(-[60, 160, 340, 700][cfg.parts]);
 }
+let mobSide = 2;      // how wide the view is, so creatures far off to the side can be skipped
 function drawBodies(night) {
   nInst = 0;
   AM.night = night; const A = mobArt(AM);
-  for (const m of mobs) { const L = lightAt(m.p[0], m.p[1] + .5, m.p[2]); if (Math.hypot(m.p[0] - cam[0], m.p[2] - cam[2]) > radius * 16) continue; { const ex = m.p[0] - cam[0], ez = m.p[2] - cam[2]; if (ex * -Math.sin(vYaw) + ez * -Math.cos(vYaw) < -9 && !MOBS[m.k].boss) continue; } m.sq = Math.max(0, (m.sq || 0) - dt * 5); flashG = m.ice > 0 ? -2 : m.flash > .3 ? m.flash : 0; A.mob(m, L); flashG = 0;
+  for (const m of mobs) { const L = lightAt(m.p[0], m.p[1] + .5, m.p[2]); if (Math.hypot(m.p[0] - cam[0], m.p[2] - cam[2]) > radius * 16) continue; { const ex = m.p[0] - cam[0], ez = m.p[2] - cam[2]; if (ex * -Math.sin(vYaw) + ez * -Math.cos(vYaw) < -9 && !MOBS[m.k].boss) continue; const side = Math.abs(ex * Math.cos(vYaw) - ez * Math.sin(vYaw)), fwd = -ex * Math.sin(vYaw) - ez * Math.cos(vYaw); if (side > 14 + Math.max(0, fwd) * mobSide && !MOBS[m.k].boss) continue; } m.sq = Math.max(0, (m.sq || 0) - dt * 5); flashG = m.ice > 0 ? -2 : m.flash > .3 ? m.flash : 0; A.mob(m, L); flashG = 0;
     const D = MOBS[m.k], M = D.hp; if (D.foe && !D.boss && m.hp < M) { const o = [m.p[0], m.p[1] + D.H, m.p[2]], q = clamp(m.hp / M, 0, 1), W1 = D.w * 1.3; box(o, vYaw, [0, 0, 0], [W1 + .08, .13, .03], [.04, .02, .07], 0, L); box(o, vYaw, [-(1 - q) * W1 / 2, 0, .03], [W1 * q, .075, .03], [1, .35, .3], .8, L); } }
   for (const s of sparks) { const z = Math.min(1, s.l * 3), d = s.dim || [s.s, s.s, s.s]; box(s.p, s.l * (s.spin ?? 5), [0, 0, 0], d.map(v => v * z), s.c, s.g, s.L, s.dim ? s.l * 4 : 0); }
   for (const b of bolts) { const d = norm(b.v), o = b.p; if (b.k === 'bone') boxB(o, rot(rot([[1, 0, 0], [0, 1, 0], [0, 0, 1]], 1, now * 14), 0, now * 9), [0, 0, 0], [.1, .1, .55], [.85, .78, .64], .15, [1, 0, 0, 0]); else for (let i = 0; i < 4; i++) { const z = (b.k === 'orb' ? .42 : .34) * (1 - i * .2); box(o.map((v, j) => v - d[j] * i * .2), now * 5, [0, 0, 0], [z, z, z], b.k === 'orb' ? [.7, .35, 1] : [.45, 1, .22], 1.6 - i * .3, [.5, 0, 0, 0]); } }
@@ -499,15 +500,19 @@ function drawShadows() {
     use(PR.depth, { uVP: vp, uCam: cam, uTime: now }); const D = PR.depth.u;
     for (const k of chunks.values()) { if (!k.n) continue; const h = (k.hi - k.lo) / 2, m = [k.x * 16 + 8, k.lo + h, k.z * 16 + 8]; let ok = true; for (let a = 0; a < 2 && ok; a++) { const v = c.ax[a]; if (Math.abs(dot(v, m) - c.c[a]) > c.R + 8 * (Math.abs(v[0]) + Math.abs(v[2])) + h * Math.abs(v[1])) ok = false; } if (!ok) continue;
       D.uOff([k.x * 16 - cam[0], -cam[1], k.z * 16 - cam[2]]); gl.bindVertexArray(k.vao); const [d, l, cu] = k.n;
-      if (i === 2) { D.uCut(0); DE(l + cu, gl.UNSIGNED_INT, d * 4); } else { D.uCut(0); if (l) DE(l, gl.UNSIGNED_INT, d * 4); if (cu) { D.uCut(1); DE(cu, gl.UNSIGNED_INT, (d + l) * 4); } if (!i && cfg.sh > 1 && k.n[4]) { D.uCut(1); DE(k.n[4], gl.UNSIGNED_INT, (d + l + cu + k.n[3]) * 4); } } }
+      if (i === 2) { D.uCut(0); DE(l + cu, gl.UNSIGNED_INT, d * 4); } else { D.uCut(0); if (l) { const s = env.l; see[0] = s[0] < .02; see[1] = s[0] > -.02; see[2] = s[1] > -.02; see[3] = s[2] > -.02; see[4] = s[2] < .02; see[5] = s[1] < .02; drawSides(k.nf[1], d / 6); } if (cu) { D.uCut(1); DE(cu, gl.UNSIGNED_INT, (d + l) * 4); } if (!i && cfg.sh > 1 && k.n[4]) { D.uCut(1); DE(k.n[4], gl.UNSIGNED_INT, (d + l + cu + k.n[3]) * 4); } } }
     if (i < 2 && nInst) { use(PR.bodyDepth, { uVP: vp, uOff: [0, 0, 0] }); gl.bindVertexArray(body.vao); gl.drawElementsInstanced(gl.TRIANGLES, body.n, gl.UNSIGNED_SHORT, 0, nInst); }
   });
   gl.disable(gl.POLYGON_OFFSET_FILL);
 }
 
 // ---------- frame ----------
+// draws the solid sides of a chunk that point the right way, joining neighbouring groups into one call. see: one yes or no for each group
+const see = [true, true, true, true, true, true];
+function drawSides(N, at) { for (let i = 0; i < 6;) { if (!see[i]) { at += N[i++]; continue; } let n = 0; while (i < 6 && (see[i] || N[i] < 70 && (!N[i] || i < 5 && see[i + 1]))) n += N[i++]; if (n) DE(n * 6, gl.UNSIGNED_INT, at * 24); at += n; } }
+function facing(c) { const x = c.x * 16 - cam[0], z = c.z * 16 - cam[2]; see[0] = x + 16 > 0; see[1] = x < 0; see[2] = cam[1] > c.lo; see[3] = z < 0; see[4] = z + 16 > 0; see[5] = cam[1] < c.hi; }
 function render() {
-  tris = calls = 0; const beams = cfg.beams && cfg.sh && hdr; targets(); const W = T.w, H = T.h, f = viewF(), r = [Math.cos(vYaw), 0, -Math.sin(vYaw)], u = cross(r, f), fov = (fovN += ((keys.KeyZ && playing ? 22 : opt.fov + (keys.ShiftLeft && !P.fly && playing ? 6 : 0) - draw * 8) - fovN) * Math.min(1, dt * 12)) * Math.PI / 180, ty = Math.tan(fov / 2) * (W < H ? 1.15 : 1) * (W / H > 1.9 ? .88 : 1), tx = ty * W / H;
+  tris = calls = 0; const beams = cfg.beams && cfg.sh && hdr; targets(); const W = T.w, H = T.h, f = viewF(), r = [Math.cos(vYaw), 0, -Math.sin(vYaw)], u = cross(r, f), fov = (fovN += ((keys.KeyZ && playing ? 22 : opt.fov + (keys.ShiftLeft && !P.fly && playing ? 6 : 0) - draw * 8) - fovN) * Math.min(1, dt * 12)) * Math.PI / 180, ty = Math.tan(fov / 2) * (W < H ? 1.15 : 1) * (W / H > 1.9 ? .88 : 1), tx = ty * W / H; mobSide = tx * 1.1 + .1;
   const V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, 0, 0, 0, 1], A = (FARP + NEAR) / (NEAR - FARP), B = 2 * FARP * NEAR / (NEAR - FARP), Pm = [1 / tx, 0, 0, 0, 0, 1 / ty, 0, 0, 0, 0, A, -1, 0, 0, B, 0], VP = F32(mul(Pm, V)); VPm = VP; const sd = dot(env.sun, f), sunS = sd > .05 ? [dot(env.sun, r) / sd / tx * .5 + .5, dot(env.sun, u) / sd / ty * .5 + .5, smooth(1.5, .9, Math.max(Math.abs(dot(env.sun, r) / sd / tx), Math.abs(dot(env.sun, u) / sd / ty))) * smooth(-.02, .08, env.sun[1])] : [0, 0, 0];
   const Vi = [r[0], r[1], r[2], 0, u[0], u[1], u[2], 0, -f[0], -f[1], -f[2], 0, 0, 0, 0, 1], Pi = [tx, 0, 0, 0, 0, ty, 0, 0, 0, 0, 0, 1 / B, 0, 0, -1, A / B], IVP = F32(mul(Vi, Pi));
   const lc = lightAt(...cam), under = block(...cam.map(Math.floor)) === 12 && cam[1] % 1 < (block(Math.floor(cam[0]), Math.floor(cam[1]) + 1, Math.floor(cam[2])) === 12 ? 2 : .88) ? 1 : 0; const ea = 1 - Math.exp(-dt * 2.2); eye += (Math.max(lc[0], under ? .7 : 0) - eye) * ea;
@@ -538,7 +543,7 @@ function render() {
   const wet = vis.some(c => c.n[3]), direct = !wet && T.flat, fbS = direct ? T.res : T.ms;
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbS); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.enable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
   const off = c => [c.x * 16 - cam[0], -cam[1], c.z * 16 - cam[2]];
-  use(PR.terrain, { ...E, uCut: 0 }); for (const c of vis) { const n = c.n[0] + c.n[1], skip = eye > .85 && c.d > 2300 ? c.n[0] : 0; if (!(n - skip)) continue; PR.terrain.u.uOff(off(c)); gl.bindVertexArray(c.vao); DE(n - skip, gl.UNSIGNED_INT, skip * 4); }
+  use(PR.terrain, { ...E, uCut: 0 }); for (const c of vis) { if (!(c.n[0] + c.n[1])) continue; PR.terrain.u.uOff(off(c)); gl.bindVertexArray(c.vao); facing(c); if (c.n[0] && !(eye > .85 && c.d > 2300)) { const h = (c.dhi - c.dlo) / 2, m = [c.x * 16 + 8 - cam[0], c.dlo + h - cam[1], c.z * 16 + 8 - cam[2]]; if (pn.every(([n]) => dot(n, m) > -(8.2 * (Math.abs(n[0]) + Math.abs(n[2])) + (h + .2) * Math.abs(n[1])))) drawSides(c.nf[0], 0); } drawSides(c.nf[1], c.n[0] / 6); }
   PR.terrain.u.uCut(1); for (const c of vis) { if (!c.n[2]) continue; PR.terrain.u.uOff(off(c)); gl.bindVertexArray(c.vao); DE(c.n[2], gl.UNSIGNED_INT, (c.n[0] + c.n[1]) * 4); }
   const gd = Math.min(radius * 16, 30 + radius * 5) ** 2; for (const c of vis) if (c.n[4] && c.d < gd) { PR.terrain.u.uOff(off(c)); gl.bindVertexArray(c.vao); DE(c.n[4], gl.UNSIGNED_INT, (c.n[0] + c.n[1] + c.n[2] + c.n[3]) * 4); }
   gl.disable(gl.CULL_FACE);

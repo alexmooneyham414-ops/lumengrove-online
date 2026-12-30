@@ -325,6 +325,7 @@ function worldWorker(BLOCKS, CH, SEA) {
     const o = c.n++, h = o * 8, q = o * 16; c.i16[h] = x * 64; c.i16[h + 1] = y * 64; c.i16[h + 2] = z * 64; c.i16[h + 3] = n;
     const u = c.u8; u[q + 8] = layer; u[q + 9] = a; u[q + 10] = s; u[q + 11] = corner; u[q + 12] = r; u[q + 13] = g; u[q + 14] = b; u[q + 15] = wind;
   }
+  const SLOT = [1, 0, 2, 5, 3, 4];      // the order they are stored in: -x, +x, top, +z, -z, bottom
   function mesh(cx, cz) {
     light(cx, cz); for (const c of cat) c.n = 0;
     const [A, LR, LG, LB] = L; let lo = CH, hi = 0;
@@ -364,11 +365,17 @@ function worldWorker(BLOCKS, CH, SEA) {
       }
     }
     const tot = cat.reduce((s, c) => s + c.n, 0), out = new Uint8Array(tot * 16); let p = 0;
-    for (const c of cat) { out.set(c.u8.subarray(0, c.n * 16), p); p += c.n * 16; }
+    // solid blocks are grouped by which way each side faces, so whole groups that point away from the camera can be left out
+    const nf = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]; let dlo = CH, dhi = 0;
+    cat.forEach((c, k) => {
+      if (k > 1) { out.set(c.u8.subarray(0, c.n * 16), p); p += c.n * 16; return; }
+      const at = [0, 0, 0, 0, 0, 0], N = nf[k]; for (let v = 0; v < c.n; v += 4) { N[SLOT[c.i16[v * 8 + 3]]]++; if (!k) for (let j = 0; j < 4; j++) { const y = c.i16[(v + j) * 8 + 1] / 64; if (y < dlo) dlo = y; if (y > dhi) dhi = y; } }
+      for (let i = 1; i < 6; i++) at[i] = at[i - 1] + N[i - 1]; for (let v = 0; v < c.n; v += 4) out.set(c.u8.subarray(v * 16, v * 16 + 64), p + at[SLOT[c.i16[v * 8 + 3]]]++ * 64); p += c.n * 16;
+    });
     const Lp = new Uint16Array(256 * CH).fill(0xf000); let fl = topY + 1;     // fl: below this height the chunk is solid or pitch dark, so it hides what is behind it
     for (let y = 0; y <= topY; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const i = y * SS + (z + 16) * S + x + 16; if (y < fl && A[i] && !opaque[R[i]]) fl = y; Lp[y << 8 | z << 4 | x] = A[i] << 12 | LR[i] << 8 | LG[i] << 4 | LB[i]; }
     meshed.add(key(cx, cz));
-    return { x: cx, z: cz, B: chunk(cx, cz).B.slice(), L: Lp, v: out.buffer, n: cat.map(c => c.n / 4 * 6), lo, hi, fl, bio: biomeAt(cx * 16 + 8, cz * 16 + 8) };
+    return { x: cx, z: cz, B: chunk(cx, cz).B.slice(), L: Lp, v: out.buffer, n: cat.map(c => c.n / 4 * 6), nf, dlo, dhi, lo, hi, fl, bio: biomeAt(cx * 16 + 8, cz * 16 + 8) };
   }
   const send = (ms, edit) => postMessage({ t: 'mesh', ms, seq, edit }, ms.flatMap(m => [m.B.buffer, m.L.buffer, m.v]));
 

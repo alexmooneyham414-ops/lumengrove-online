@@ -163,7 +163,33 @@ function worldWorker(BLOCKS, CH, SEA) {
     }
     const t = n2(x / 270 + 300, z / 270 - 70); if (t > .3) return 2; if (t < -.27) return 3; return n2(x / 190 - 210, z / 190) > .05 ? 1 : 0; }
 
+  // The Hollow: a far-off bowl under a dead sky. Pale ribs lean in over it, broken land hangs above, and an altar waits in the middle.
+  const HOLX = 8000, HOLZ = 8000;
+  function hollow(cx, cz) {
+    const B = new Uint8Array(256 * CH), ox = cx * 16, oz = cz * 16;
+    const set = (x, y, z, b, soft) => { x = Math.round(x) - ox; z = Math.round(z) - oz; y = Math.round(y); if (x < 0 || z < 0 || x > 15 || z > 15 || y < 1 || y >= CH - 1) return; const i = y << 8 | z << 4 | x; if (!soft || !B[i]) B[i] = b; };
+    const floor = (x, z) => { const d = Math.hypot(x - HOLX, z - HOLZ), calm = Math.max(1 - sm(14, 26, d), 1 - sm(8, 14, Math.hypot(x - HOLX, z - HOLZ - 78))); return Math.round(30 + fbm(x / 34, z / 34) * 5 * (1 - calm) + sm(114, 146, d) * 60); };
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+      const wx = ox + x, wz = oz + z, d = Math.hypot(wx - HOLX, wz - HOLZ), h = Math.min(CH - 6, floor(wx, wz)), rim = d > 113, crack = Math.abs(n2(wx / 21, wz / 21)) < .035 && d > 15 && !rim, r = hash(wx, 5, wz), p = n2(wx / 26 + 40, wz / 26);
+      for (let y = 0; y <= h; y++) B[y << 8 | z << 4 | x] = y < 3 || rim ? 24 : y === h ? (crack ? (p > 0 ? 16 : 31) : d < 14 ? 28 : p > .12 ? 88 : p < -.18 ? 42 : 52) : 52;
+      if (!rim && !crack && d > 16) { if (r < .012) B[h + 1 << 8 | z << 4 | x] = 32; else if (r > .97 && p > .12) B[h + 1 << 8 | z << 4 | x] = 93; }
+    }
+    for (let k = 0; k < 11; k++) {      // ribs
+      const a = k / 11 * 6.283 + .3, l = .75 + hash(k, 1, 7) * .35; for (let t = 0; t < 1; t += .012) { const r = 66 - 44 * t ** 1.6 * l, y = 28 + Math.sin(t * 1.75) * 50 * l, R = 2.9 - t * 1.9, x = HOLX + Math.cos(a) * r, z = HOLZ + Math.sin(a) * r; if (x < ox - 4 || x > ox + 20 || z < oz - 4 || z > oz + 20) continue; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let q = -3; q <= 3; q++) if (i * i + j * j + q * q <= R * R) set(x + i, y + j, z + q, (Math.round(y + j) % 9) ? 28 : 30); }
+    }
+    for (let k = 0; k < 26; k++) {      // land that broke off and never came down
+      const a = hash(k, 2, 3) * 6.283, r = 30 + hash(k, 3, 3) * 76, x = Math.round(HOLX + Math.cos(a) * r), z = Math.round(HOLZ + Math.sin(a) * r), y = 56 + hash(k, 4, 3) * 24 | 0, R = 3 + hash(k, 5, 3) * 5; if (x < ox - 10 || x > ox + 26 || z < oz - 10 || z > oz + 26 || Math.hypot(x - HOLX, z - HOLZ - 78) < 18) continue;
+      for (let i = -8; i <= 8; i++) for (let q = -8; q <= 8; q++) { const e = Math.hypot(i, q) + n2((x + i) / 4, (z + q) / 4) * 1.6; if (e > R) continue; const deep = Math.round((R - e) * 1.5); for (let j = -deep; j <= 0; j++) set(x + i, y + j, z + q, j === 0 ? 42 : j === -deep && hash(x + i, k, z + q) < .16 ? 20 : 52); }
+      const c = [15, 16, 31][k % 3]; for (let j = 1; j < 3 + R; j++) { set(x, y + j, z, c); if (j < R * .5) { set(x + 1, y + j, z, c); set(x, y + j, z + 1, c); } }
+    }
+    for (let k = 0; k < 6; k++) { const a = k * 1.047, x = HOLX + Math.cos(a) * 11.5, z = HOLZ + Math.sin(a) * 11.5; for (let j = 1; j < 6; j++) set(x, 30 + j, z, 30); set(x, 36, z, 29); }     // the altar: one lamp for each core
+    for (let i = -2; i <= 2; i++) for (let q = -2; q <= 2; q++) set(HOLX + i, 31, HOLZ + q, Math.abs(i) + Math.abs(q) < 2 ? 29 : 30);
+    const e = edits.get(cx + ',' + cz); if (e) for (const i in e) B[i] = e[i];
+    let top = 0; for (let i = B.length - 1; i >= 0; i--) if (B[i]) { top = i >> 8; break; }
+    return { B, top };
+  }
   function gen(cx, cz) {
+    if (Math.abs(cx - 500) < 11 && Math.abs(cz - 500) < 11) return hollow(cx, cz);
     const B = new Uint8Array(256 * CH), ox = cx * 16, oz = cz * 16, W = 26, Hs = new Uint8Array(W * W);
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) Hs[z * W + x] = heightAt(ox + x - 5, oz + z - 5);
     const H = (x, z) => Hs[(z + 5) * W + x + 5];
@@ -325,6 +351,7 @@ function worldWorker(BLOCKS, CH, SEA) {
     const o = c.n++, h = o * 8, q = o * 16; c.i16[h] = x * 64; c.i16[h + 1] = y * 64; c.i16[h + 2] = z * 64; c.i16[h + 3] = n;
     const u = c.u8; u[q + 8] = layer; u[q + 9] = a; u[q + 10] = s; u[q + 11] = corner; u[q + 12] = r; u[q + 13] = g; u[q + 14] = b; u[q + 15] = wind;
   }
+  const SLOT = [1, 0, 2, 5, 3, 4];      // the order they are stored in: -x, +x, top, +z, -z, bottom
   function mesh(cx, cz) {
     light(cx, cz); for (const c of cat) c.n = 0;
     const [A, LR, LG, LB] = L; let lo = CH, hi = 0;
@@ -364,11 +391,17 @@ function worldWorker(BLOCKS, CH, SEA) {
       }
     }
     const tot = cat.reduce((s, c) => s + c.n, 0), out = new Uint8Array(tot * 16); let p = 0;
-    for (const c of cat) { out.set(c.u8.subarray(0, c.n * 16), p); p += c.n * 16; }
+    // solid blocks are grouped by which way each side faces, so whole groups that point away from the camera can be left out
+    const nf = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]; let dlo = CH, dhi = 0;
+    cat.forEach((c, k) => {
+      if (k > 1) { out.set(c.u8.subarray(0, c.n * 16), p); p += c.n * 16; return; }
+      const at = [0, 0, 0, 0, 0, 0], N = nf[k]; for (let v = 0; v < c.n; v += 4) { N[SLOT[c.i16[v * 8 + 3]]]++; if (!k) for (let j = 0; j < 4; j++) { const y = c.i16[(v + j) * 8 + 1] / 64; if (y < dlo) dlo = y; if (y > dhi) dhi = y; } }
+      for (let i = 1; i < 6; i++) at[i] = at[i - 1] + N[i - 1]; for (let v = 0; v < c.n; v += 4) out.set(c.u8.subarray(v * 16, v * 16 + 64), p + at[SLOT[c.i16[v * 8 + 3]]]++ * 64); p += c.n * 16;
+    });
     const Lp = new Uint16Array(256 * CH).fill(0xf000); let fl = topY + 1;     // fl: below this height the chunk is solid or pitch dark, so it hides what is behind it
     for (let y = 0; y <= topY; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const i = y * SS + (z + 16) * S + x + 16; if (y < fl && A[i] && !opaque[R[i]]) fl = y; Lp[y << 8 | z << 4 | x] = A[i] << 12 | LR[i] << 8 | LG[i] << 4 | LB[i]; }
     meshed.add(key(cx, cz));
-    return { x: cx, z: cz, B: chunk(cx, cz).B.slice(), L: Lp, v: out.buffer, n: cat.map(c => c.n / 4 * 6), lo, hi, fl, bio: biomeAt(cx * 16 + 8, cz * 16 + 8) };
+    return { x: cx, z: cz, B: chunk(cx, cz).B.slice(), L: Lp, v: out.buffer, n: cat.map(c => c.n / 4 * 6), nf, dlo, dhi, lo, hi, fl, bio: biomeAt(cx * 16 + 8, cz * 16 + 8) };
   }
   const send = (ms, edit) => postMessage({ t: 'mesh', ms, seq, edit }, ms.flatMap(m => [m.B.buffer, m.L.buffer, m.v]));
 
