@@ -1,4 +1,4 @@
-// Tumbledown: turns a drawn creature into a body with parts. Every creature is cut at its own shoulders, hips and neck, so
+// Sandbox: turns a drawn creature into a body with parts. Every creature is cut at its own shoulders, hips and neck, so
 // an arm is really that creature's arm. While it is well it walks as drawn. Knocked over, every part falls by itself.
 const DOLL = (() => {
   const { min, max, abs, hypot, sqrt } = Math, cl = (v, a, b) => v < a ? a : v > b ? b : v, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => hypot(a[0], a[1], a[2]), nor = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

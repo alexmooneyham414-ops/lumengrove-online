@@ -53,7 +53,7 @@ void main(){vec3 N=normalize(vN),al=vC;float ro=.95,leaf=0.,ao=1.;
  else{al*=.75+.5*fbm(vP.xz*2.+vP.y);ro=.85;ao=.6+.4*smoothstep(-.3,.6,N.y);}
  o=vec4(haze(lit(al,N,vP,ro,0.,ao,leaf,0.),vP),1);}` };
   const treeS = { v: many(), f: V + `in vec2 vU;in vec3 vP;uniform int uKind;void main(){if(uKind==1){vec2 q=vU*2.-1.;float a=atan(q.y,q.x);if(length(q)>.62+.3*sin(a*5.+vP.x)+.12*sin(a*11.+vP.z*2.))discard;}}` };
-  const obj = { v: V + `layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;uniform mat4 uVP,uM;out vec3 vP,vN,vL;out vec4 vC;void main(){vec4 q=uM*vec4(aP,1);vP=q.xyz;vN=mat3(uM)*aN;vC=aC;vL=aP;gl_Position=uVP*q;}`,
+  const obj = { v: V + `layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;uniform mat4 uVP,uM;uniform vec4 uDn[6];out vec3 vP,vN,vL;out vec4 vC;void main(){vec3 p=aP,n=aN;for(int i=0;i<6;i++){vec4 d=uDn[i];if(d.w<=0.)continue;vec3 e=aP-d.xyz;float k=exp(-dot(e,e)*2.4)*d.w,w=sin(aP.x*17.+aP.z*13.)*sin(aP.y*19.+aP.z*11.);p-=normalize(d.xyz)*k*(1.+.35*w);n+=vec3(w,cos(aP.y*23.),sin(aP.x*21.))*k*1.6;}vec4 q=uM*vec4(p,1);vP=q.xyz;vN=mat3(uM)*normalize(n);vC=aC;vL=aP;gl_Position=uVP*q;}`,
     f: V + LIT + `in vec3 vP,vN,vL;in vec4 vC;layout(location=0)out vec4 o;uniform vec3 uPaint,uPaint2;uniform float uDirt,uGlow;
 // material in alpha: 0 paint, 1 trim colour, 2 rubber, 3 glass, 4 metal, 5 lamp, 6 cloth or skin, 7 tail lamp
 void main(){int m=int(vC.a*10.+.5);vec3 N=normalize(vN),al=vC.rgb;if(dot(N,uEye-vP)<0.)N=-N;float ro=.6,me=0.,co=0.;if(m==0){al=uPaint*(.9+.2*vC.r);ro=.38;co=1.;}else if(m==1){al=uPaint2;ro=.4;co=.8;}else if(m==2){ro=.92;}else if(m==3){ro=.06;co=1.;}else if(m==4){ro=.34;me=.9;}

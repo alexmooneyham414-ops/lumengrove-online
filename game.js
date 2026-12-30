@@ -621,6 +621,7 @@ function pace(g) {
 }
 function beat(t) {
   requestAnimationFrame(beat); const g = t - rafLast; rafLast = t; if (g > 2 && g < 40) { gaps.push(g); if (gaps.length > 90) { gaps.sort((a, b) => a - b); const f = 1000 / gaps[20]; refresh = [60, 75, 90, 100, 120, 144, 165, 180, 240, 360].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); gaps.length = 0; } }
+  if (window.RACING) { last = t; return; }
   if (PACE.beat(g)) { last = t; return; } beatAt = performance.now(); if (!playing && t - last < 30) return; if (extra() && playing) { pace(g); sent = 1; tick(beatAt); if (!pumping && perBeat > 1) { pumping = true; pump.port2.postMessage(0); } return; } perBeat = 1; if (opt.cap !== 'screen' && t - last < 1000 / opt.cap - 2) return; tick(t);
 }
 function tick(t) {
@@ -723,7 +724,7 @@ function play(mode) {
 }
 function pause() { if (!playing && !bagOpen) return; playing = false; bagOpen = false; for (const k in keys) keys[k] = false; mouse = [0, 0]; joy[0] = joy[1] = 0; $('bag').hidden = true; $('menu').hidden = false; document.body.classList.remove('in'); $('hud').hidden = $('touch').hidden = true; labels(); save(); if (document.pointerLockElement) document.exitPointerLock(); }
 function bag(o) { if (o === bagOpen || !started) return; bagOpen = o; mouse = [0, 0]; for (const k in keys) keys[k] = false; $('bag').hidden = !o; playing = !o; if (o) { drawBag(); if (document.pointerLockElement) document.exitPointerLock(); } else { canvas.focus(); lock(); } }
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && !playing) { wantLock = false; document.exitPointerLock(); return; } if (!document.pointerLockElement && wantLock) { wantLock = false; if (playing) pause(); } });
+document.addEventListener('pointerlockchange', () => { if (window.RACING) return; if (document.pointerLockElement && !playing) { wantLock = false; document.exitPointerLock(); return; } if (!document.pointerLockElement && wantLock) { wantLock = false; if (playing) pause(); } });
 $('goWander').onclick = () => play('wander'); $('goBuild').onclick = () => play('build'); for (const b of $('tabs').children) b.onclick = () => { tab = b.dataset.t; drawBag(); };
 { const put = (id, l) => $(id).append(...l.map(pic)); put('artW', [34, 37, 36]); put('artB', [30, 29, 28]); put('iGlim', [40]); }
 $('bagX').onclick = () => bag(false); $('bag').onclick = e => { if (e.target === $('bag')) bag(false); };

@@ -312,3 +312,6 @@ button{transition:background-color .16s ease,color .16s ease,transform .13s ease
 .rpanel header h2{white-space:nowrap;font-size:24px!important}.rpanel header .bits{white-space:nowrap;font-size:13px;padding:2px 7px}
 /* the owner's extra badge and button sit in line with everything else */
 #ownBadge{margin-right:14px}#menu .row.big{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}#menu .row.big button{white-space:nowrap;padding-left:4px;padding-right:4px}#menu .row.big #openOwner{letter-spacing:-.02em;font-size:max(12px,.86em)}
+
+#menu .go{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#openYard{background:#2f5a34!important}.go #openYard:hover:not([disabled]){background:#3b7041!important}@media(max-width:640px){#menu .go{grid-template-columns:1fr 1fr}#menu .go #goJourney{grid-column:1/-1}#menu .go #openYard{grid-column:1/-1}}
+#menu .go:has(#goJourney){grid-template-columns:1fr 1fr}#menu .go:has(#goJourney) #goJourney,#menu .go:has(#goJourney) #openYard{grid-column:auto}#openYard .art{display:grid;place-items:center}#openYard .art svg{width:auto;height:66px}

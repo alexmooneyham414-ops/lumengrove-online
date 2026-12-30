@@ -1,4 +1,4 @@
-// Tumbledown: draws every loose thing. Four shapes and a clump of leaves, many at once, lit like the rest of the world.
+// Sandbox: draws every loose thing. Four shapes and a clump of leaves, many at once, lit like the rest of the world.
 const YD = (() => {
   const { sin, cos, abs, min, max, hypot, sqrt, PI } = Math, CAP = 7000, KIND = ['soft', 'hard', 'log', 'ball', 'leaf'], M = {}, buf = {}, n = {}; let gl = null, P = {}, made = null;
   const VS = `layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;layout(location=3)in vec4 iA;layout(location=4)in vec4 iB;layout(location=5)in vec4 iC;layout(location=6)in vec4 iD;layout(location=7)in vec4 iE;uniform mat4 uVP;`;

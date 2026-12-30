@@ -5,6 +5,7 @@ const NOTES = [
     ...(JN ? [['Journey', 'A story with goals. A yellow star shows where to go, and a picture card shows how.', 'goJourney']] : []),
     ['Wander', 'Survive on your own. Gather, make things, and stay near light at night.', 'goWander'],
     ['Build', 'Every block, flying, and no danger. Good for trying things out.', 'goBuild'],
+    ['Sandbox', 'Real physics. Call creatures, cars, bombs and buildings, then push, cut or blow them up.', 'openYard'],
     ['Friends', 'Put in your name, then join a public server, host your own, or type a friend\'s code.', 'openFriends'],
     ['Racing', 'Its own game: a garage, cars to upgrade, and rivals as good or bad as you like.', 'openRace'],
     ['Mods', 'Add weapons, vehicles and rules. Make your own, or ask the AI to make one.', 'openMods'],

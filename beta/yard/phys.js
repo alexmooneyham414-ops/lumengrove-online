@@ -1,4 +1,4 @@
-// Tumbledown's physics. Rigid boxes, balls and barrels that stack, roll, float and sleep, tied together by joints that can
+// The Sandbox's physics. Rigid boxes, balls and barrels that stack, roll, float and sleep, tied together by joints that can
 // bend, pull back and snap. Several small solving steps for each picture keep piles and ragdolls steady.
 const PH = (() => {
   const { min, max, abs, sqrt, hypot, exp, PI, sin, cos, atan2 } = Math, G = 9.81; let nid = 1;
@@ -131,7 +131,7 @@ const PH = (() => {
   const warm = j => { const { A, B } = j; if (j.rope) { const t = j.jr; push(A, j.nx * t, j.ny * t, j.nz * t, j.rx, j.ry, j.rz); push(B, -j.nx * t, -j.ny * t, -j.nz * t, j.qx, j.qy, j.qz); return; } if (j.lin) { push(A, -j.jx, -j.jy, -j.jz, j.rx, j.ry, j.rz); push(B, j.jx, j.jy, j.jz, j.qx, j.qy, j.qz); } if (j.spring || j.fix) { twist(A, -j.tx, -j.ty, -j.tz); twist(B, j.tx, j.ty, j.tz); } if (j.jl) { if (j.ang > j.lim - .05 && j.ang > 1e-4) { const t = j.jl / j.ang; twist(A, j.ex * t, j.ey * t, j.ez * t); twist(B, -j.ex * t, -j.ey * t, -j.ez * t); } else j.jl = 0; } };
 
   function step(W, dt) {
-    if (dt <= 0) return; W.t++; let any = false; for (const b of W.bodies) if (b.gone) any = true; if (any) W.bodies = W.bodies.filter(b => !b.gone); if (W.joints.some(j => j.dead || j.A.gone || j.B.gone)) W.joints = W.joints.filter(j => { if (!j.dead && !j.A.gone && !j.B.gone) return true; if (j.A.gone || j.B.gone) { if (j.A.js) j.A.js.delete(j.B.id); if (j.B.js) j.B.js.delete(j.A.id); } else part(W, j.A, j.B); return false; });
+    if (dt <= 0) return; W.t++; let any = false; for (const b of W.bodies) if (b.gone) any = true; if (any) W.bodies = W.bodies.filter(b => !b.gone); if (W.joints.some(j => j.dead || j.A.gone || j.B.gone)) W.joints = W.joints.filter(j => { if (!j.dead && !j.A.gone && !j.B.gone) return true; wake(W, j.A); wake(W, j.B); if (j.A.gone || j.B.gone) { if (j.A.js) j.A.js.delete(j.B.id); if (j.B.js) j.B.js.delete(j.A.id); } else part(W, j.A, j.B); return false; });
     if (W.part && W.part.length && !(W.t & 3)) W.part = W.part.filter(([A, B]) => { if (A.gone || B.gone) return false; if (A.asleep && B.asleep || W.joints.some(j => !j.dead && (j.A === A && j.B === B || j.A === B && j.B === A))) return !A.asleep; const d = A.rad + B.rad; if ((A.x - B.x) ** 2 + (A.y - B.y) ** 2 + (A.z - B.z) ** 2 < d * d && (A.id < B.id ? meet(A, B) : meet(B, A))) return true; A.js.delete(B.id); B.js.delete(A.id); return false; });
     const L = W.bodies, g = G * W.g;
     // water: lifts what is lighter than it, slows everything, and carries it down the river
@@ -152,7 +152,7 @@ const PH = (() => {
     // soft ground slows whatever rolls, so a ball comes to rest by itself
     for (const m of M) for (const b of [m.A, m.B]) { if (!b.shape || !b.im || b.asleep || b.ext || b.rolled === W.t || !m.pts.some(p => p.jn > 0)) continue; b.rolled = W.t; const w = hypot(b.wx, b.wy, b.wz); if (w > 1e-4) { const k = max(0, 1 - .3 * dt / (b.hx * w)) / (1 + .06 * dt); b.wx *= k; b.wy *= k; b.wz *= k; } }
     // joints that gave way
-    for (const j of J) if (!j.dead && (j.brF && j.F > j.brF || j.brA && j.ang > j.brA || j.brT && j.T > j.brT)) { if (!W.snap || W.snap(j) !== false) j.dead = true; }
+    for (const j of J) if (!j.dead && !(j.set > W.t) && (j.brF && j.F > j.brF || j.brA && j.ang > j.brA || j.brT && j.T > j.brT)) { if (!W.snap || W.snap(j) !== false) j.dead = true; }
     if (W.hit) for (const m of M) { let v = 0, s = 0, p0 = null; for (const p of m.pts) { s += p.top; if (-p.rv > v && p.top > 0) { v = -p.rv; p0 = p; } } if (p0 && v > 1) W.hit(m.A, m.B, p0.qx + m.B.x - m.B.ux, p0.qy + m.B.y - m.B.uy, p0.qz + m.B.z - m.B.uz, m, v, s); }
     // rest: a pile goes to sleep together, and costs nothing until something disturbs it
     const up = new Map(), root = b => { let r = b; while (up.get(r) !== r) r = up.get(r); while (up.get(b) !== r) { const q = up.get(b); up.set(b, r); b = q; } return r; }; for (const b of act) { up.set(b, b); const e = b.vx * b.vx + b.vy * b.vy + b.vz * b.vz + (b.wx * b.wx + b.wy * b.wy + b.wz * b.wz) * min(1, b.rad * b.rad); b.still = e < .012 && !b.awake && !b.ext && !b.lock ? b.still + dt : 0; }
