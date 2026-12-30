@@ -163,6 +163,45 @@ function worldWorker(BLOCKS, CH, SEA) {
     }
     const t = n2(x / 270 + 300, z / 270 - 70); if (t > .3) return 2; if (t < -.27) return 3; return n2(x / 190 - 210, z / 190) > .05 ? 1 : 0; }
 
+  // ---------- towns, camps and ruins ----------
+  // One square of 224 blocks holds at most one. The seed decides, so friends find the same ones.
+  const towns = new Map(); let home = [0, 0], skip = new Set();
+  function townAt(cx, cz) {
+    const id = cx + ':' + cz; if (towns.has(id)) return towns.get(id); let out = null; const h1 = s => hash(cx * 7 + 3, 4000 + s, cz * 5 - 2);
+    if (ver > 4 && !skip.has(id) && h1(1) < .85) for (let n = 0; n < 6 && !out; n++) {
+      const x = cx * 224 + 34 + (h1(10 + n) * 156 | 0), z = cz * 224 + 34 + (h1(20 + n) * 156 | 0), y = heightAt(x, z), t = h1(2) < .6 ? 0 : h1(2) < .8 ? 1 : 2, bio = biomeAt(x, z), far = t ? 8 : 15; if (y < SEA + 4 || y > 60 || Math.hypot(x - home[0], z - home[1]) < 48 || Math.hypot(x - HOLX, z - HOLZ) < 420) continue;
+      let ok = true; for (let i = 0; i < 8 && ok; i++) { const a = i * .785, h = heightAt(Math.round(x + Math.cos(a) * far), Math.round(z + Math.sin(a) * far)); if (Math.abs(h - y) > (t ? 4 : 5) || h < SEA + 2) ok = false; } if (!ok) continue;
+      const plots = [], m = t === 0 ? 4 + (h1(3) * 3 | 0) : t === 1 ? 2 : 1, a0 = h1(4) * 6.283; for (let i = 0; i < m; i++) { const a = a0 + i / m * 6.283 + (h1(30 + i) - .5) * .3, r = t === 0 ? 14 + h1(40 + i) * 3 : t === 1 ? 7 : 0, px = Math.round(x + Math.cos(a) * r), pz = Math.round(z + Math.sin(a) * r), ex = x - px, ez = z - pz, d = Math.abs(ex) > Math.abs(ez) ? [Math.sign(ex), 0] : [0, Math.sign(ez) || 1]; plots.push({ x: px, z: pz, y: heightAt(px, pz), d }); }
+      out = { id, x, z, y, t, f: bio === 2 || bio === 12 || bio === 10 ? 1 : bio === 7 ? 2 : 0, plots, R: t === 0 ? 23 : 13 };
+    }
+    towns.set(id, out); return out;
+  }
+  const townsBy = (x, z, r) => { const o = []; for (let a = Math.floor((x - r) / 224); a <= Math.floor((x + r) / 224); a++) for (let b = Math.floor((z - r) / 224); b <= Math.floor((z + r) / 224); b++) { const t = townAt(a, b); if (t) o.push(t); } return o; };
+  function build(T, B, ox, oz) {
+    const set = (x, y, z, b) => { x -= ox; z -= oz; if (x < 0 || z < 0 || x > 15 || z > 15 || y < 3 || y >= CH - 1) return; B[y << 8 | z << 4 | x] = b; }, mine = (x, z) => x >= ox && z >= oz && x < ox + 16 && z < oz + 16;
+    const pad = (x, z, y, b, up) => { if (!mine(x, z)) return; for (let i = 1; i < 6; i++) { const q = y - i << 8 | (z - oz) << 4 | x - ox, o = B[q]; if (!o || kind[o]) B[q] = 4; } set(x, y, z, b); for (let i = 1; i <= up; i++) set(x, y + i, z, 0); }, disc = (x, z, R, f) => { const n = Math.ceil(R); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const d = Math.hypot(i, j); if (d <= R) f(x + i, z + j, d, i, j); } };
+    const F = T.f, road = [19, 6, 30][F];
+    if (T.t === 0) {
+      for (const p of T.plots) { const n = Math.ceil(Math.hypot(p.x - T.x, p.z - T.z)), ex = p.x + p.d[0] * 5, ez = p.z + p.d[1] * 5; for (let i = 0; i <= n; i++) for (const w of [0, 1]) { const x = Math.round(T.x + (ex - T.x) * i / n) + (p.d[1] ? w : 0), z = Math.round(T.z + (ez - T.z) * i / n) + (p.d[0] ? w : 0); if (!mine(x, z)) continue; const y = heightAt(x, z); pad(x, z, y, road, 3); } }
+      disc(T.x, T.z, 4.4, (x, z, d) => pad(x, z, T.y, d > 3.5 ? road : 28, 6)); const post = [[30, 7, 7, 29], [6, 91, 6, 14], [17, 7, 17, 15]][F]; post.forEach((b, i) => set(T.x, T.y + 1 + i, T.z, b)); if (!F) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(T.x + a, T.y + 3, T.z + b, 20);
+      T.plots.forEach((p, i) => { const q = T.plots[(i + 1) % T.plots.length], x = Math.round((p.x + q.x) / 2 * .8 + T.x * .2), z = Math.round((p.z + q.z) / 2 * .8 + T.z * .2), y = heightAt(x, z); if (Math.hypot(x - T.x, z - T.z) < 7.5 || Math.hypot(p.x - q.x, p.z - q.z) < 11) return; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const e = Math.abs(a) === 2 || Math.abs(b) === 2; pad(x + a, z + b, y, e ? 7 : F === 1 ? 5 : 3, 3); if (!e) set(x + a, y + 1, z + b, F === 2 ? 22 : a ? 23 : 45); } });
+    }
+    if (T.t === 1) { disc(T.x, T.z, 3, (x, z) => pad(x, z, T.y, 19, 4)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(T.x + a, T.y + 1, T.z + b, 52); set(T.x, T.y + 1, T.z, 31); }
+    T.plots.forEach((p, k) => {
+      const { x: hx, z: hz, y, d } = p, at = (a, b) => [hx - a * d[1] + b * d[0], hz + a * d[0] + b * d[1]], put = (a, h, b, id) => { const [x, z] = at(a, b); set(x, y + h, z, id); }, flat = (n, up, id) => { for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const [x, z] = at(a, b); pad(x, z, y, id, up); } }, door = b => { for (const a of [-1, 0, 1]) for (const e of [0, 1, 2]) { const [x, z] = at(a, b + e + 1); pad(x, z, y, road, 4); } for (let h = 1; h < 4; h++) put(0, h, b, 0); };
+      if (T.t === 1) { flat(3, 5, 11); for (let b = -2; b <= 2; b++) for (let i = 0; i < 4; i++) for (const h of [1 + i, 2 + i]) { put(-3 + i, h, b, b % 2 ? 33 : 90); put(3 - i, h, b, b % 2 ? 33 : 90); } for (const a of [-2, -1, 0, 1, 2]) for (let h = 1; h < 5 - Math.abs(a); h++) put(a, h, -2, 33); put(-1, 1, -1, 14); return; }
+      if (T.t === 2) {      // a watchtower that lost a fight, with something worth taking still inside
+        disc(hx, hz, 5.3, (x, z, r) => pad(x, z, y, r > 4 ? 19 : 52, 16)); disc(hx, hz, 4.6, (x, z, r, i, j) => { if (r < 3.5) return; const top = 6 + (hash(x, 8, z) * 7 | 0) - (i > 1 ? 3 : 0); for (let h = 1; h <= top; h++) if (hash(x, h, z) > .07) set(x, y + h, z, h % 5 === 0 ? 30 : hash(z, h, x) < .3 ? 19 : 4); }); for (const a of [-1, 0, 1]) for (let b = 3; b < 6; b++) for (let h = 1; h < 5; h++) put(a, h, b, 0);
+        put(0, 1, -1, 30); put(0, 2, -1, hash(hx, 77, hz) < .45 ? 51 : 26); put(-1, 1, -2, 26); put(1, 1, -2, 16); put(2, 1, -2, 26); put(-2, 1, 1, 52); return; }
+      if (F === 0) {        // a round house under a tall crooked hat
+        disc(hx, hz, 4.6, (x, z) => pad(x, z, y, 11, 12)); disc(hx, hz, 3.6, (x, z, r) => { if (r > 2.7) for (let h = 1; h < 5; h++) set(x, y + h, z, h === 1 ? 18 : 11); }); for (const [a, b] of [[3, 0], [-3, 0], [0, -3]]) put(a, 2, b, 13); const lean = hash(hx, 5, hz) < .5 ? 1 : -1, roof = [33, 9, 90][k % 3]; for (let i = 0; i < 6; i++) disc(hx + (i > 3 ? lean : 0), hz, [4.6, 3.6, 2.6, 1.6, 1, .4][i], (x, z) => set(x, y + 5 + i, z, roof)); set(hx + lean, y + 11, hz, 20); disc(hx, hz, 2.4, (x, z) => set(x, y + 5, z, 0)); put(0, 5, 0, 14); put(-2, 1, -1, 8); put(2, 1, -1, 7); door(3); return; }
+      if (F === 1) {        // stacked clay rooms with a lamp on the roof
+        flat(4, 11, 6); for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const e = Math.abs(a) === 3 || Math.abs(b) === 3; if (e) for (let h = 1; h < 5; h++) put(a, h, b, h === 3 ? 6 : 91); put(a, 5, b, 91); if (Math.abs(a) < 3 && b < 2 && b > -3 && (Math.abs(a) === 2 || b === 1 || b === -2)) for (let h = 6; h < 9; h++) put(a, h, b, h === 7 && !a ? 13 : 6); if (Math.abs(a) < 3 && b < 2 && b > -3) put(a, 9, b, 91); } for (const a of [-3, 3]) for (const b of [-3, 3]) put(a, 6, b, 14); for (const a of [-3, 3]) put(a, 2, 0, 13); put(0, 10, 0, 31); put(2, 4, 2, 14); door(3); return; }
+      flat(4, 11, 7); for (let b = -4; b <= 4; b++) for (let i = 0; i < 5; i++) { put(-4 + i, 1 + i * 2, b, 17); put(-4 + i, 2 + i * 2, b, 17); put(4 - i, 1 + i * 2, b, 17); put(4 - i, 2 + i * 2, b, 17); }      // a steep frost hall
+      for (const b of [-3, 3]) for (let a = -3; a <= 3; a++) for (let h = 1; h <= 8 - Math.abs(a) * 2; h++) put(a, h, b, h === 3 && Math.abs(a) === 2 ? 13 : b === 3 && h > 5 ? 15 : 11); put(0, 6, 0, 14); put(0, 10, 4, 15); put(0, 10, -4, 15); for (let h = 1; h < 4; h++) put(0, h, 4, 0); door(3);
+    });
+  }
+
   // The Hollow: a far-off bowl under a dead sky. Pale ribs lean in over it, broken land hangs above, and an altar waits in the middle.
   const HOLX = 8000, HOLZ = 8000;
   function hollow(cx, cz) {
@@ -241,11 +280,12 @@ function worldWorker(BLOCKS, CH, SEA) {
         else if (r < .16 + patch * .22) B[i] = 21; else if (r > .985 - Math.max(0, patch) * .04) B[i] = 22; else if (r > .955 && r < .9585) B[i] = 23;
       }
     }
+    const by = townsBy(ox + 8, oz + 8, 46);
     // trees: one jittered candidate per 6x6 cell, looked up from neighbouring cells too
     const put = (x, y, z, b, over) => { if (x < 0 || z < 0 || x > 15 || z > 15 || y >= CH) return; const i = y << 8 | z << 4 | x, o = B[i]; if (o === 0 || kind[o] === 2 || (over && kind[o] === 1)) B[i] = b; };
     for (let gz = Math.floor((oz - 4) / 6); gz <= Math.floor((oz + 19) / 6); gz++) for (let gx = Math.floor((ox - 4) / 6); gx <= Math.floor((ox + 19) / 6); gx++) {
       const wx = gx * 6 + (hash(gx, 1, gz) * 5 | 0), wz = gz * 6 + (hash(gx, 2, gz) * 5 | 0), x = wx - ox, z = wz - oz;
-      if (x < -4 || z < -4 || x > 19 || z > 19) continue;
+      if (x < -4 || z < -4 || x > 19 || z > 19 || by.some(t => Math.hypot(wx - t.x, wz - t.z) < t.R + 2)) continue;
       const h = H(x, z), bio = biomeAt(wx, wz), r = hash(gx, 3, gz), v = hash(gx, 4, gz);
       if (h <= SEA + 1 || h > 62 || bio === 2 || r > [.55, .22, 0, .5, .035, .02, .05, .4, .16, .34, .2, .3, .1][bio]) continue;
       if (Math.max(Math.abs(H(x + 1, z) - H(x - 1, z)), Math.abs(H(x, z + 1) - H(x, z - 1))) > 2) continue;
@@ -294,6 +334,7 @@ function worldWorker(BLOCKS, CH, SEA) {
     if (ver > 2 && type !== 'flat' && hash(cx, 93, cz) < .009) {     // a meteor crater with fallen stars at its heart
       const h = H(8, 8); if (h > SEA + 3 && h < CH - 14) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 8, z - 8); if (d > 6.6) continue; const f = h - 4 + Math.round(d * d * .1) + (d > 5.6 ? 1 : 0); for (let y = f + 1; y < CH; y++) B[y << 8 | z << 4 | x] = 0; for (let y = f - 2; y <= f; y++) B[y << 8 | z << 4 | x] = 52; if (d < 1.5) for (let y = f; y < f + 2 - d; y++) B[y << 8 | z << 4 | x] = 51; else if (hash(ox + x, 94, oz + z) < .08) B[f << 8 | z << 4 | x] = 31; }
     }
+    for (const t of by) if (Math.abs(t.x - ox - 8) < t.R + 10 && Math.abs(t.z - oz - 8) < t.R + 10) build(t, B, ox, oz);
     const e = edits.get(cx + ',' + cz); if (e) for (const i in e) B[i] = e[i];
     let top = 0; for (let i = B.length - 1; i >= 0; i--) if (B[i]) { top = i >> 8; break; }
     return { B, top };
@@ -419,7 +460,10 @@ function worldWorker(BLOCKS, CH, SEA) {
       ver = m.gen || 1; type = m.type || 'normal'; init(m.seed); edits = new Map(Object.entries(m.edits || {})); chunks.clear(); meshed.clear(); list = []; dirty = [];
       let s = [8, 8];
       for (let i = 0; i < 4000; i++) { const a = i * .6, r = Math.sqrt(i) * 9, x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r), h = heightAt(x, z); if (h > SEA + 3 && h < 48 && [0, 4, 6].includes(biomeAt(x, z)) && Math.abs(heightAt(x + 14, z) - h) < 5) { s = [x, z]; break; } }
+      home = s; towns.clear(); skip = new Set(m.skip || []);
+      if (m.up) { const near = (x, z) => { for (const t of townsBy(x, z, 60)) if (Math.hypot(t.x - x, t.z - z) < t.R + 24) skip.add(t.id); }; for (const k of edits.keys()) { const [a, b] = k.split(','); near(a * 16 + 8, b * 16 + 8); } if (m.pos) near(m.pos[0], m.pos[2]); towns.clear(); postMessage({ t: 'skip', v: [...skip] }); }
       postMessage({ t: 'spawn', x: s[0] + .5, y: heightAt(s[0], s[1]) + 1, z: s[1] + .5 });
+    } else if (m.t === 'towns') { postMessage({ t: 'towns', v: townsBy(m.x, m.z, 420) });
     } else if (m.t === 'view') {
       view = m; list = [];
       for (let z = -m.r; z <= m.r; z++) for (let x = -m.r; x <= m.r; x++) if (x * x + z * z <= m.r * m.r + 2 && !meshed.has(key(m.x + x, m.z + z))) list.push([m.x + x, m.z + z, x * x + z * z]);

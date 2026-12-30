@@ -1,0 +1,1 @@
+lumenMod({"by": "Lumengrove", "n": "Moon Boots", "about": "Weak gravity, huge jumps and a faster run.", "items": [], "rules": {"gravity": 0.35, "jump": 1.25, "run": 1.4}, "snd": {"w": 0, "f": 240, "to": 820, "d": 0.45, "n": 0.08, "r": 1, "v": 7}});

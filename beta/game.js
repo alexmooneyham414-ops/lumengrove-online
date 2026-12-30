@@ -22,9 +22,9 @@ const ORDER = Object.keys(PRESETS);
 const old1 = store.get('lumengrove.opt') || {}, opt = Object.assign({ preset: coarse ? 'Fast' : 'Beautiful', auto: 1, cap: 'screen', goalFps: 60, scale: 100, fov: 75, bright: 100, vib: 100, vig: 1, s: 8, invY: 0, v: 6, mus: 4, nat: 1, bob: 1, shake: 100, nums: 1, map: 1, fps: 1, names: 0, ui: 100, day: 12, held: 1, outline: 1, runLock: 0, grab: 1, wx: 1, rt: 0, foes: 2, camDist: 4, view: 0 }, PRESETS[coarse ? 'Fast' : 'Beautiful'], old1);
 if (!(opt.tv >= 2)) { if (PRESETS[opt.preset]) Object.assign(opt, PRESETS[opt.preset]); else { opt.an = 4; if (!opt.tv && opt.tex === 64) opt.tex = 128; } opt.tv = 2; }     // older saves get the sharper textures
 let cfg = { ...opt }, frozen = false;
-const fresh = () => ({ worn: [0, 0, 0, 0], seed: Math.random() * 1e9 | 0, edits: {}, inv: {}, bar: Array(9).fill(0), tool: 0, glow: 100, time: .1, pos: null, yaw: .6, pitch: 0, mode: null, gen: 4, type: 'normal', goal: 0, kills: 0, made: {}, dug: {} });
+const fresh = () => ({ worn: [0, 0, 0, 0], seed: Math.random() * 1e9 | 0, edits: {}, inv: {}, bar: Array(9).fill(0), tool: 0, glow: 100, time: .1, pos: null, yaw: .6, pitch: 0, mode: null, gen: 5, type: 'normal', goal: 0, kills: 0, made: {}, dug: {} });
 let slotNo = clamp(store.get('lumengrove.slot') || 1, 1, 5); const saveKey = n => n === 0 ? 'lumengrove.tutorial' : 'lumengrove.save' + (n > 1 ? '.' + n : '');
-let NET = null, TUT = null, myLook = LOOK0;     // the shared game, the tutorial and your look: see net.js, tutor.js and look.js
+let towns = [], townKey = '', NET = null, TUT = null, myLook = LOOK0;     // the shared game, the tutorial and your look: see net.js, tutor.js and look.js
 const guest = () => NET && NET.role === 'guest';
 let S = fresh(), started = false, playing = false, dirtySave = false;
 
@@ -37,11 +37,13 @@ function startWorker() {
   worker = new Worker(URL.createObjectURL(new Blob([`(${worldWorker})(${JSON.stringify(BLOCKS.slice(0, 122))},${CH},${SEA})`], { type: 'text/javascript' })));
   worker.onmessage = ({ data: m }) => {
     if (m.t === 'spawn') { spawn = [m.x, m.y, m.z]; if (S.pos) P.pos = [...S.pos]; else P.pos = [...spawn]; }
+    else if (m.t === 'towns') towns = m.v; else if (m.t === 'skip') { S.skip = m.v; dirtySave = true; }
     else if (m.t === 'idle') idle = true;
     else if (m.edit) applyMeshes(m.ms, m.seq); else incoming.push(m);
   };
   worker.onerror = e => toast('World builder stopped: ' + e.message, 9);
-  worker.postMessage({ t: 'init', seed: S.seed, edits: S.edits, gen: S.gen, type: S.type });
+  const up = S.gen === 4; if (up) S.gen = 5; towns = []; townKey = '';      // older worlds get towns too, but never near anything you built
+  worker.postMessage({ t: 'init', seed: S.seed, edits: S.edits, gen: S.gen, type: S.type, skip: S.skip, up, pos: S.pos });
 }
 function applyMeshes(ms, sq) {
   pending = pending.filter(p => p[4] > sq);
@@ -252,14 +254,14 @@ function breakBlock(h) {
   if (S.mode === 'wander') { const d = okDrop ? b.drop ?? h.b : 0; if (!okDrop) toast(`It crumbles away. This needs a ${TIERS[b.lv - 1].n.toLowerCase()} pick or better.`, 3); if (d) { gain(d, b.lv || h.b === 25 || h.b === 22 || h.b === 47 ? RULE.luck : 1); S.dug[d] = (S.dug[d] || 0) + 1; } }
   floodWater(x, y, z);
 }
-const prey = () => foes().concat(mobs.filter(m => !LIFE[m.k] && !m.dead && !m.tame)), LIFE = HOSTILE, rivals = () => NET && NET.pvp ? NET.rivals() : [], foes = () => mobs.filter(m => LIFE[m.k] && !m.dead).concat(rivals());
+const prey = () => foes().concat(mobs.filter(m => !LIFE[m.k] && !m.dead && !m.tame && !MOBS[m.k].folk)), LIFE = HOSTILE, rivals = () => NET && NET.pvp ? NET.rivals() : [], foes = () => mobs.filter(m => LIFE[m.k] && !m.dead).concat(rivals());
 for (const o of [MOBS, LIFE]) Object.defineProperty(o, '_p', { value: { n: 'Player', foe: 1, hp: 100, w: .55, m: 1, H: 2.2 } });   // other players, while they are allowed to fight
 const mid = m => [m.p[0], m.p[1] + (m.r && m.r.morph ? 1.8 : MOBS[m.k].m), m.p[2]], wide = m => m.r && m.r.morph ? 1.5 : MOBS[m.k].w;
 const sub = (a, b) => a.map((v, i) => v - b[i]), len = a => Math.hypot(...a);
 let shots = [], fx = [], nums = [], draw = 0, wcd = 0, wmax = 1, heat = 0, hot1 = false, shake = 0, mouseWas = 0;
 const swap = c => c.map(v => v ** 1.5);
 function hit(m, dmg, d, kb = 6, by = null) {
-  if (m.dead || !dmg) return; if (!by && OWN.is && OWN.smash && !m.r) dmg = 1e5; if (!by && lastW && lastW.mod) dmg *= lastW.pow; if (!by && BOOST.on('might')) dmg *= 2; if (!LIFE[m.k] && !m.r) m.scared = 6; if (!by && !P.ground && !P.fly && P.vel[1] < -2) dmg *= 1.5; if (m.r) { m.v = [0, 0, 0]; puff(mid(m), [1, .4, .4], 1.2, 9); sound('hit'); if (opt.nums && nums.length < 14 && dmg >= 1) { const e = el('span', dmg >= 10 ? 'big' : '', Math.round(dmg)); $('nums').append(e); nums.push({ e, p: mid(m), t: 0, x: (Math.random() - .5) * .8 }); } return NET.strike(m.r, dmg, d, kb); } if (MOBS[m.k].boss) kb *= .15; else if (MOBS[m.k].mini) kb *= .4; m.hp -= dmg; m.flash = 1; m.v = [d[0] * kb, 2, d[2] * kb]; m.stun = MOBS[m.k].boss ? 0 : .25; puff(mid(m), [.5, .25, 1], 1.2, 9); if (!by) sound('hit'); if (guest()) NET.hit(m, dmg, d, kb);
+  if (m.dead || !dmg) return; if (MOBS[m.k].folk) return folkDuck(m, by); if (!by && OWN.is && OWN.smash && !m.r) dmg = 1e5; if (!by && lastW && lastW.mod) dmg *= lastW.pow; if (!by && BOOST.on('might')) dmg *= 2; if (!LIFE[m.k] && !m.r) m.scared = 6; if (!by && !P.ground && !P.fly && P.vel[1] < -2) dmg *= 1.5; if (m.r) { m.v = [0, 0, 0]; puff(mid(m), [1, .4, .4], 1.2, 9); sound('hit'); if (opt.nums && nums.length < 14 && dmg >= 1) { const e = el('span', dmg >= 10 ? 'big' : '', Math.round(dmg)); $('nums').append(e); nums.push({ e, p: mid(m), t: 0, x: (Math.random() - .5) * .8 }); } return NET.strike(m.r, dmg, d, kb); } if (MOBS[m.k].boss) kb *= .15; else if (MOBS[m.k].mini) kb *= .4; m.hp -= dmg; m.flash = 1; m.v = [d[0] * kb, 2, d[2] * kb]; m.stun = MOBS[m.k].boss ? 0 : .25; puff(mid(m), [.5, .25, 1], 1.2, 9); if (!by) sound('hit'); if (guest()) NET.hit(m, dmg, d, kb);
   if (!by && opt.nums && nums.length < 14 && dmg >= 1) { const e = el('span', dmg >= 10 ? 'big' : '', Math.round(dmg)); $('nums').append(e); nums.push({ e, p: mid(m), t: 0, x: (Math.random() - .5) * .8 }); }
   if (!by && lastW && lastW.mod) modHit(m, lastW, d); if (m.dead) return;
   if (guest()) { m.hp = Math.max(.1, m.hp); return; }
@@ -312,6 +314,7 @@ function placeLight() {
   const was = S.bar[sel], n = S.inv[27]; S.bar[sel] = 27; useItem(); if (S.bar[sel] !== was && (was || S.bar[sel] === 27)) S.bar[sel] = S.bar[sel] === 27 || !S.bar[sel] ? was : S.bar[sel]; if (!was && has(27) && !S.bar.includes(27)) S.bar[sel] = 27; drawBar(); target = t0;
 }
 function useItem() {
+  if (folkUse()) return;
   const id = S.bar[sel]; if (BLOCKS[id].k === 8) { if (!has(id)) return; if (BLOCKS[id].ride) return mount(id); if (BLOCKS[id].orb) return useOrb(id); if (BLOCKS[id].call) return callBoss(id); if (BLOCKS[id].key) return useKey(); if (BLOCKS[id].eat) return eat(id); if (id === 62) { if (S.glow > 99 && S.mode === 'wander') return toast('Your light is already full', 1.4); S.glow = 100; spend(62); sound('make'); return toast('Light floods back in'); } if (id === 61) { if (mobs.some(m => m.k === 'king')) return toast('He is already here'); const x = P.pos[0] + aimV[0] * 9, z = P.pos[2] + aimV[2] * 9, y = groundY(x, P.pos[1] + 2, z) ?? P.pos[1]; summon('king', x, y, z, { tough: true, stun: 1.5 }); spend(61); sound('slam'); shake = 1.5; toast('The Dusk King answers the bell', 4); } return; } P.swing = 1;
   if (id === 23 && has(23)) { const f = forward(), m = mobs.find(m => m.k === 'tumble' && !m.tame && Math.hypot(m.p[0] - cam[0] - f[0] * 2, m.p[2] - cam[2] - f[2] * 2) < 2.2); if (m) { m.tame = true; if (guest()) NET.op('t,' + m.id); S.friend = 1; m.v[1] = 6; spend(23); sound('make'); puff(m.p, [1, .7, .3], .8); return toast('It likes you. It will follow and light your way.'); }
     if (S.mode === 'wander' && S.glow < 99 && !keys.ShiftLeft) { S.glow = Math.min(100, S.glow + 30); spend(23); sound('make'); return toast('Warmth returns'); } }
@@ -344,9 +347,9 @@ function stepMobs(night) {
 }
 function liveMobs(night) {
   spawnT -= dt;
-  if (spawnT < 0 && (playing || NET) && !TUT) { spawnT = 1.6; foeT -= 1.6; const C = NET ? NET.someone() : P, hol = inHollow(C.pos), here = lightAt(C.pos[0], C.pos[1] + 1.6, C.pos[2]), cave = here[0] < .2, sh = foes().length, tu = mobs.length - sh, want = (night > .6 || cave) && S.mode === 'wander' && opt.foes && foeT <= 0 && !(cave && Math.max(here[1], here[2], here[3]) > .22) && sh < (cave && night < .6 ? [0, 1, 2, 5] : [0, 3, 5, 10])[opt.foes] ? 'foe' : S.mode === 'wander' && opt.foes > 1 && here[0] > .5 && sh < 2 && Math.random() < .06 && [2, 5, 10].includes((chunkAt(Math.floor(C.pos[0]), Math.floor(C.pos[2])) || {}).bio) ? 'hound' : tu < (NET ? 9 : 11) ? roll([['tumble', 4], ['stag', 3], ['moss', 1.3], ['jelly', night > .4 ? 4 : .4]]) : null;
+  if (spawnT < 0 && (playing || NET) && !TUT) { spawnT = 1.6; foeT -= 1.6; const C = NET ? NET.someone() : P, hol = inHollow(C.pos), here = lightAt(C.pos[0], C.pos[1] + 1.6, C.pos[2]), cave = here[0] < .2, sh = foes().length, tu = mobs.filter(m => !LIFE[m.k] && !MOBS[m.k].folk).length, want = (night > .6 || cave) && S.mode === 'wander' && opt.foes && foeT <= 0 && !(cave && Math.max(here[1], here[2], here[3]) > .22) && sh < (cave && night < .6 ? [0, 1, 2, 5] : [0, 3, 5, 10])[opt.foes] ? 'foe' : S.mode === 'wander' && opt.foes > 1 && here[0] > .5 && sh < 2 && Math.random() < .06 && [2, 5, 10].includes((chunkAt(Math.floor(C.pos[0]), Math.floor(C.pos[2])) || {}).bio) ? 'hound' : tu < (NET ? 9 : 11) ? roll([['tumble', 4], ['stag', 3], ['moss', 1.3], ['jelly', night > .4 ? 4 : .4]]) : null;
     if (want && !hol) { const a = Math.random() * 6.28, r = cave && want === 'foe' ? 8 + Math.random() * 10 : 16 + Math.random() * 18, x = C.pos[0] + Math.cos(a) * r, z = C.pos[2] + Math.sin(a) * r, y = chunkAt(Math.floor(x), Math.floor(z)) ? groundY(x, C.pos[1] + 3, z) : null; if (y && block(Math.floor(x), y, Math.floor(z)) !== 12) { const l = lightAt(x, y, z); if (want !== 'foe' ? l[0] > .8 : Math.max(l[1], l[2], l[3]) < .3) { if (want === 'foe') foeT = (cave ? [0, 26, 18, 7] : [0, 12, 7, 3])[opt.foes]; summon(want === 'foe' ? pickFoe(cave, (chunkAt(Math.floor(x), Math.floor(z)) || {}).bio) : want, x, y, z); } } } }
-  stepMini(); stepWild(night);
+  stepMini(); stepWild(night); stepFolk();
   for (const m of mobs) {
     m.t += dt; PREY = NET ? NET.target(m) : P; const dx = PREY.pos[0] - m.p[0], dz = PREY.pos[2] - m.p[2], d = Math.hypot(dx, dz), g = groundY(...m.p); if (g === null) { m.dead = true; continue; }
     m.flash = Math.max(0, (m.flash || 0) - dt * 5); m.stun = (m.stun || 0) - dt;
@@ -365,7 +368,7 @@ function liveMobs(night) {
           else if (D.shot ? d < 18 && sight(mid(m), PREY === P ? eyeP : [PREY.pos[0], PREY.pos[1] + 1.6, PREY.pos[2]]) : d < near && Math.abs(dy + (D.fly ? .8 : 0)) < 2) { m.atk = 1; m.cd = m.t + (D.shot ? 2.4 : 1.3); } else if (D.leap && d > 3 && d < 7 && Math.abs(dy) < 3 && m.air <= 0) { m.cd = m.t + 2.2; m.v = [dx / d * 8.5, 6, dz / d * 8.5]; m.air = .55; m.leapt = 1; } }
         if (m.leapt && d < 1.5 + (D.boss ? 2 : 0) && Math.abs(dy) < 1.6) { m.leapt = 0; hurtT(D.dm); knockT(dx, dz, 6); }
       } else {
-        m.scared = (m.scared || 0) - dt; const afraid = m.scared > 0 || m.k === 'stag' && d < 6 && Math.hypot(PREY.vel[0], PREY.vel[2]) > 3; m.graze = (m.graze || 0) - dt; if (afraid) { m.yaw = Math.atan2(-dx, -dz); m.wait = 1.5; m.on = 1; m.graze = 0; } else if ((m.wait -= dt) < 0) { m.on = Math.random() < .55 ? 1 : 0; m.wait = 2 + Math.random() * 4; m.yaw += (Math.random() - .5) * 2.2; if (!m.on && Math.random() < .6) m.graze = m.wait; } const s = m.on ? D.sp * (afraid ? 4.2 : 1) : 0; tx = Math.sin(m.yaw) * s; tz = Math.cos(m.yaw) * s; const w = WILD[m.k] && wildStep(m, d, dx, dz, night); if (w) { [tx, tz] = w; if (w[0] || w[1]) m.yaw = Math.atan2(tx, tz); } }
+        m.scared = (m.scared || 0) - dt; const afraid = m.scared > 0 || m.k === 'stag' && d < 6 && Math.hypot(PREY.vel[0], PREY.vel[2]) > 3; m.graze = (m.graze || 0) - dt; if (afraid) { m.yaw = Math.atan2(-dx, -dz); m.wait = 1.5; m.on = 1; m.graze = 0; } else if ((m.wait -= dt) < 0) { m.on = Math.random() < .55 ? 1 : 0; m.wait = 2 + Math.random() * 4; m.yaw += (Math.random() - .5) * 2.2; if (!m.on && Math.random() < .6) m.graze = m.wait; } const s = m.on ? D.sp * (afraid ? 4.2 : 1) : 0; tx = Math.sin(m.yaw) * s; tz = Math.cos(m.yaw) * s; const w = D.folk ? folkStep(m, d, dx, dz, night) : WILD[m.k] && wildStep(m, d, dx, dz, night); if (w) { [tx, tz] = w; if (w[0] || w[1]) m.yaw = Math.atan2(tx, tz); } }
       m.air = (m.air || 0) - dt; if (m.stun < 0 && m.air < 0) { const k = Math.min(1, dt * 5); m.v[0] += (tx - m.v[0]) * k; m.v[2] += (tz - m.v[2]) * k; }
       if (m.v[1] > 3 || m.air > 0) { m.p[1] = Math.max(g, m.p[1] + m.v[1] * dt); m.v[1] -= 20 * dt; } else { m.v[1] = 0; m.leapt = m.air > -.15 ? m.leapt : 0; m.p[1] += (hy - m.p[1]) * Math.min(1, dt * (D.fly ? 2.6 : hy > m.p[1] ? 9 : 7)); }
       const go = (x, z) => { const y = groundY(x, m.p[1], z); return D.fly || D.float ? !solid(Math.floor(x), Math.floor(m.p[1] + (D.float || 0)), Math.floor(z)) : y !== null && y - m.p[1] < (m.air > 0 ? 2 : 1.4) && (foe || y - m.p[1] > -3) && block(Math.floor(x), y, Math.floor(z)) !== 12; }, nx = m.p[0] + m.v[0] * dt, nz = m.p[2] + m.v[2] * dt;
@@ -619,7 +622,7 @@ function tick(t) {
     if ((playing || NET) && !frozen && !guest()) S.time += dt / (opt.day * 60); if (TUT) S.time = Math.min(S.time, .42);
     if (playing) { for (const [k, a, d] of [['ArrowLeft', 'yaw', 1], ['ArrowRight', 'yaw', -1], ['ArrowUp', 'pitch', 1], ['ArrowDown', 'pitch', -1]]) if (keys[k]) P[a] += d * dt * 2; P.pitch = clamp(P.pitch, -1.55, 1.55); stepPlayer(); eyeP = [P.pos[0], P.pos[1] + 1.6 + (P.fly ? 0 : Math.abs(Math.sin(P.bob)) * .035 * opt.bob), P.pos[2]]; lookFrom(); if (shake > 0) cam = cam.map(v => v + (Math.random() - .5) * .11 * shake * calm * opt.shake / 100); }
     else if (!started) { P.yaw = .75 + Math.sin(now * .05) * .5; P.pitch = -.16; const d = 15; cam = [P.pos[0] + Math.sin(P.yaw) * d, P.pos[1] + 9.5, P.pos[2] + Math.cos(P.yaw) * d]; vYaw = P.yaw; vPitch = P.pitch; const f = viewF(), clear = () => { for (let k = 0; k < 9; k++) for (const w of [-1.5, 0, 1.5]) if (solid(...cam.map((v, i) => Math.floor(v + f[i] * k + (i === 1 ? w : 0))))) return false; return true; }; let up = 0; while (up < 34 && !clear()) { cam[1]++; up++; } lift = lift < 0 ? up : mix(lift, up, .03); cam[1] += lift - up; }
-    stepOdd(); sky(); stepHollow(); stepMobs(env.night); stepMoves(); stepBolts(); P.inv = Math.max(0, (P.inv || 0) - dt); P.dash = Math.max(0, (P.dash || 0) - dt); P.wave = Math.max(0, (P.wave || 0) - dt); chop = mining ? (chop - dt * 2.5 + 1) % 1 || .999 : chop > .04 ? Math.max(0, chop - dt * 3.4) : 0; if (!mining && chop > 0) P.swing = Math.max(P.swing, chop), chop = 0; P.hurt = Math.max(0, P.hurt - dt * 1.6); P.swing = Math.max(0, P.swing - dt * 3.1);
+    stepOdd(); sky(); stepHollow(); stepMobs(env.night); stepMoves(); nearFolk(); stepBolts(); P.inv = Math.max(0, (P.inv || 0) - dt); P.dash = Math.max(0, (P.dash || 0) - dt); P.wave = Math.max(0, (P.wave || 0) - dt); chop = mining ? (chop - dt * 2.5 + 1) % 1 || .999 : chop > .04 ? Math.max(0, chop - dt * 3.4) : 0; if (!mining && chop > 0) P.swing = Math.max(P.swing, chop), chop = 0; P.hurt = Math.max(0, P.hurt - dt * 1.6); P.swing = Math.max(0, P.swing - dt * 3.1);
     if (playing) act(); stepWeapons(); gl0 = gl0.map((v, i) => Math.abs(cam[i] - v) > 150 ? cam[i] : mix(v, cam[i], dt * .02)); render(); overlay();
   }
   stats.cpu = mix(stats.cpu, performance.now() - c0, .05); stats.ms = mix(stats.ms, raw, .08);
@@ -649,7 +652,7 @@ function drawMap() {
   for (const c of chunks.values()) { const x = c.x * 16 - P.pos[0], z = c.z * 16 - P.pos[2]; if (!c.B || Math.hypot(x + 8, z + 8) > 56) continue; if (!c.map) { if (made++ > 3) continue; c.map = chunkMap(c); } mg.drawImage(c.map, x, z, 16.1, 16.1); }
   if (env.night > .1) { mg.fillStyle = `rgba(14,10,60,${env.night * .45})`; mg.fillRect(-60, -60, 120, 120); }
   for (const m of mobs) { mg.fillStyle = LIFE[m.k] ? '#ff5a5a' : m.tame ? '#ffe08a' : '#fff3e4'; mg.beginPath(); mg.arc(m.p[0] - P.pos[0], m.p[2] - P.pos[2], LIFE[m.k] ? 1.7 : 1.1, 0, 7); mg.fill(); }
-  oddMap(mg); if (NET) NET.map(mg);
+  oddMap(mg); townMap(mg); if (NET) NET.map(mg);
   mg.setTransform(1, 0, 0, 1, h, h); mg.fillStyle = '#fff'; mg.strokeStyle = '#2a1838'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(0, -11); mg.lineTo(8, 9); mg.lineTo(0, 5); mg.lineTo(-8, 9); mg.closePath(); mg.stroke(); mg.fill(); $('dial').style.setProperty('--n', P.yaw + 'rad');
 }
 function goals() { if (S.mode !== 'wander' || TUT) { $('goal').hidden = true; return; } const g = GOALS[S.goal]; $('goal').hidden = !g; if (!g) return; const v = Math.min(g[1](), g[2]); $('goalT').textContent = g[0]; $('goalN').textContent = `${v} of ${g[2]}`; $('goal').style.setProperty('--v', v / g[2] * 100 + '%'); if (v >= g[2]) { S.goal++; S.glow = 100; sound('make'); if (S.mode === 'wander') gain(40, 1); toast('Goal complete: +1 glimmer', 3); $('goal').classList.remove('won'); void $('goal').offsetWidth; $('goal').classList.add('won'); } }
