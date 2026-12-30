@@ -726,7 +726,7 @@ function play(mode) {
 }
 function pause() { if (!playing && !bagOpen) return; playing = false; bagOpen = false; for (const k in keys) keys[k] = false; mouse = [0, 0]; joy[0] = joy[1] = 0; $('bag').hidden = true; $('menu').hidden = false; document.body.classList.remove('in'); $('hud').hidden = $('touch').hidden = true; labels(); save(); if (document.pointerLockElement) document.exitPointerLock(); }
 function bag(o) { if (o === bagOpen || !started) return; bagOpen = o; mouse = [0, 0]; for (const k in keys) keys[k] = false; $('bag').hidden = !o; playing = !o; if (o) { drawBag(); if (document.pointerLockElement) document.exitPointerLock(); } else { canvas.focus(); lock(); } }
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && !playing) { wantLock = false; document.exitPointerLock(); return; } if (!document.pointerLockElement && wantLock) { wantLock = false; if (playing) pause(); } });
+document.addEventListener('pointerlockchange', () => { if (window.RACING) return; if (document.pointerLockElement && !playing) { wantLock = false; document.exitPointerLock(); return; } if (!document.pointerLockElement && wantLock) { wantLock = false; if (playing) pause(); } });
 $('goWander').onclick = () => { if (!guest()) S.saga = 0; play('wander'); }; $('goBuild').onclick = () => play('build'); for (const b of $('tabs').children) b.onclick = () => { tab = b.dataset.t; drawBag(); };
 { const put = (id, l) => $(id).append(...l.map(pic)); put('artW', [34, 37, 36]); put('artB', [30, 29, 28]); put('artJ', [27, 23, 51]); put('iGlim', [40]); }
 $('bagX').onclick = () => bag(false); $('bag').onclick = e => { if (e.target === $('bag')) bag(false); };
