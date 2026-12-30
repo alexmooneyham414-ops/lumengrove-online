@@ -142,3 +142,6 @@ textarea{font:inherit;color:inherit;background:#120a20;border:1px solid #ffc7665
 #hud:has(#ach.on) #toast{top:200px}@media(max-height:520px){#hud:has(#ach.on) #toast{top:132px}}
 
 #folk .panel{width:min(760px,100%)}#folk header button{margin-left:auto}#folkSay{min-height:48px;font-size:18px;line-height:1.45;color:#ffe9c4}#folkBody{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));margin:12px 0}.deal{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;text-align:left;line-height:1.25}.deal canvas{width:48px;height:48px;flex:none}.deal span{flex:1;font-size:15px}.deal b{color:#ffe08a}.deal:disabled{opacity:.55}
+
+#book .panel{width:min(640px,100%);background:linear-gradient(100deg,#e9d8b4,#f6ead0 12%,#f3e4c4 88%,#dcc79c);color:#38241a;border:10px solid var(--cover,#7a4a1a);border-radius:12px}#book h2{color:#5b2a1c;text-shadow:none}#book header button{margin-left:auto}#bookP{min-height:190px;margin:18px 0;font-size:21px;line-height:1.6;color:#38241a;text-wrap:pretty}#book footer{display:flex;align-items:center;justify-content:space-between;gap:12px}#bookC,#bookG{color:#6b4a36;font-size:15px}#bookG{margin:12px 0 0;text-align:center}
+#book button{color:#fff3dc}#book button:disabled{opacity:.4}
