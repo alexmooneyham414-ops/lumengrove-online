@@ -60,7 +60,7 @@ function makeNet(role, code, room, mode) {
     if (!playing && !bagOpen || P.inv > 0) return; knock(x, z, Math.min(12, kb)); if (pvpHurt(dmg)) knockout(from, null);
   }
   function knockout(a, b) { if (a) a.score++; else N.score++; const nm = r => r ? r.name : name(), won = (a ? a.score : N.score) >= 10; if (won) { N.score = 0; for (const r of R.values()) r.score = 0; } N.feed = [N.feed[0] + 1, nm(a), won ? '' : nm(b)]; tell(); }
-  const tell = () => { const [, a, b] = N.feed; toast(b ? `${a} knocked out ${b}` : `${a} wins the match! The score starts again.`, b ? 3 : 6); sound(b ? 'hit' : 'make'); };
+  const tell = () => { const [, a, b] = N.feed; if (b) { const r = [...R.values()].find(q => q.live && q.name === b), me1 = a === name() && b !== a; if (r) finale(r.pos, 1.8, .6, [1, .62, .4], false, me1, b); } toast(b ? `${a} knocked out ${b}` : `${a} wins the match! The score starts again.`, b ? 3 : 6); sound(b ? 'hit' : 'make'); };
   N.setPvp = on => { if (N.role !== 'host') return; N.pvp = !!on; N.score = 0; for (const r of R.values()) r.score = 0; drawNet(); };
   // ---------- the host's mods, sent in pieces until every friend has them all ----------
   N.keys = []; let pack = null, packN = 0; const keysOf = l => l.flatMap(m => m.items.map(i => m.id + '/' + i.id));

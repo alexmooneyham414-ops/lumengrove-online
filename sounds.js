@@ -56,5 +56,7 @@ const SFX = (() => {
       else if (open > .5 && !wet) { if (env.night > .5) { note('night'); const f = 3300 + R() * 900; for (let i = 0; i < 5; i++) tone(f, f, .035, .035, { at: i * .055, pan }); } else { note('bird'); const f = 1700 + R() * 1300, a = 2 + R() * 4 | 0; for (let i = 0; i < a; i++) tone(f * (1 + R() * .3), f * (.8 + R() * .6), .07 + R() * .08, .04, { at: i * .12, pan }); } } }
     if (nat && fire && R() < .25) { note('fire'); hiss(1800 + R() * 2500, .025, .16, { q: 3 }); }
   } catch (e) {} }, 90);
-  return { count, play: play1, cry, kind, get out() { return out; } };
+  // the finish: a soft falling breath, then notes climbing a little higher for each one in a row
+  function finish(p, big, n) { if (!wake()) return; const [l, pan] = spot(p); if (l < .02) return; note('finish'); hiss(big ? 500 : 900, big ? 1.1 : .5, .3 * l, { to: 160, pan, type: 'lowpass', att: .03 }); const r = 220 * 2 ** (Math.min(7, n - 1) / 12), S1 = big ? [1, 1.25, 1.5, 1.875, 2.25, 3] : [1.5, 1.875, 2.25]; S1.forEach((m, i) => tone(r * m, r * m * 1.003, big ? 1.3 : .55, (big ? .12 : .085) * l, { w: 'triangle', at: .16 + i * (big ? .13 : .075), pan, att: .02 })); if (big) tone(70, 38, 1.4, .4 * l, { pan, att: .02 }); }
+  return { count, finish, play: play1, cry, kind, get out() { return out; } };
 })();
