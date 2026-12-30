@@ -23,7 +23,7 @@ function trophy(k) {   // everyone who was there gets the prize
   if (S.mode === 'wander') { gain(DROPS[k]); gain(coreId(k)); if (['king', 'root', 'rime', 'wyrm'].every(q => S.inv[coreId(q)])) setTimeout(() => toast('You hold all four cores. Join them in Make.', 6), 6500); } (S.beat ||= {})[k] = 1; if (!TRO[k]) { TRO[k] = 1; store.set('lumengrove.tro', TRO); }
   toast(`${MOBS[k].n} has fallen. ${S.mode === 'wander' ? BLOCKS[DROPS[k]].n + ' and its core are yours. ' : ''}${RULE.morph ? 'Press M to take its form.' : ''}`, 6);
 }
-function bossDown(m) { boom([m.p[0], m.p[1] + 2, m.p[2]], 6, 0, MOBS[m.k].lc || [.8, .5, 1]); shake = 2; if (NET) NET.trophy(m.k); trophy(m.k); }
+function bossDown(m) { landmark(m); boom([m.p[0], m.p[1] + 2, m.p[2]], 6, 0, MOBS[m.k].lc || [.8, .5, 1]); shake = 2; if (NET) NET.trophy(m.k); trophy(m.k); }
 function bossStrike(m, D, d, dx, dz, near, fire) {
   if (m.k === 'sun') { const ph = m.hp < D.hp / 3 ? 2 : m.hp < D.hp * 2 / 3 ? 1 : 0; if (ph > (m.ph || 0)) { m.ph = ph; m.move = 'nova'; shake = 2; toast(ph === 1 ? 'The Unlit Sun cracks open' : 'The Unlit Sun burns with all it has left', 4); fx.push({ k: 'burst', p: mid(m), t: 0, l: .8, c: D.lc, R: 9 }); for (let i = 0; i < 3; i++) { const a = i * 2.1, x = m.p[0] + Math.cos(a) * 5, z = m.p[2] + Math.sin(a) * 5, y = groundY(x, m.p[1], z); if (y !== null) summon(D.pals[i], x, y, z, { tough: true }); } } }
   if (m.k === 'all') {

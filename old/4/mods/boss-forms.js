@@ -1,0 +1,1 @@
+lumenMod({"by": "Lumengrove", "n": "Boss Forms", "about": "Beat a boss, then press M to become it. Crush foes, or your friends in PvP.", "items": [], "rules": {"morph": 1}, "snd": {"w": 2, "f": 90, "to": 45, "d": 1.2, "n": 0.5, "r": 1, "v": 22}});

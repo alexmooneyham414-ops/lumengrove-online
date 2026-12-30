@@ -21,7 +21,7 @@ WXS.draw = () => {
 function rainSound(v) { try { if (!ac || !master) return; if (!rainS) { const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 1500; g.gain.value = 0; s.connect(f).connect(g).connect(master); s.start(); rainS = g; rainS._v = 0; } if (rainS._v !== v) { rainS._v = v; rainS.gain.setTargetAtTime(v, ac.currentTime, .8); } } catch (e) {} }
 function stepWx() {
   if (WX.k && now > WX.end) WX.k = ''; if (WXE.k && Date.now() > WXE.end) WXE.k = '';
-  if (!guest() && opt.wx && !WX.k && !TUT && playing && (wxNext -= dt) < 0) { wxNext = 420 + Math.random() * 480; const b = (chunkAt(Math.floor(P.pos[0]), Math.floor(P.pos[2])) || {}).bio; startWx(b === 4 ? 'snow' : Math.random() < .3 ? 'storm' : 'rain', 70 + Math.random() * 60); }
+  if (!guest() && opt.wx && !WX.k && !TUT && playing && (wxNext -= dt) < 0) { wxNext = 420 + Math.random() * 480; const b = (chunkAt(Math.floor(P.pos[0]), Math.floor(P.pos[2])) || {}).bio; startWx(env.night > .5 && Math.random() < .35 ? 'stars' : b === 4 ? 'snow' : Math.random() < .3 ? 'storm' : 'rain', 70 + Math.random() * 60); }
   const k = WXE.k || WX.k; WXS.k = k; WXS.g = k === 'float' ? .32 : 1; WXS.r = k === 'fast' ? 1.9 : 1; WXS.j = k === 'fast' ? 1.35 : 1; WXS.on += ((k ? 1 : 0) - WXS.on) * Math.min(1, dt * 1.2); if (k) WXS.last = k; WXS.flash = Math.max(0, WXS.flash - dt * 5);
   const out = playing ? lightAt(...eyeP)[0] : 0; rainSound(playing && (k === 'rain' || k === 'storm') ? (k === 'storm' ? .5 : .3) * (.25 + out * .75) : 0); if (!playing) return;
   if (k === 'storm' && (boltT -= dt) < 0) { boltT = 2.5 + Math.random() * 6; const a = Math.random() * 6.283, r = 12 + Math.random() * 26; strikeAt(P.pos[0] + Math.cos(a) * r, P.pos[2] + Math.sin(a) * r, 14); }
@@ -50,7 +50,7 @@ let achQ = [], achT = 0, achS = 0; function stepAch() {
 }
 
 // ---------- hunting, food and boosts ----------
-const HUNT = { tumble: [169, 1], stag: [169, 3], jelly: [171, 2], moss: [172, 2] };
+const HUNT = { tumble: [169, 1], stag: [169, 3], jelly: [171, 2], moss: [172, 2], glim: [40, 1], shard: [57, 1], veil: [171, 1], walker: [7, 4], whale: [40, 12] };
 function huntDrop(m, by) { const [id, n] = HUNT[m.k] || [169, 1]; if (S.mode !== 'wander') return; if (by) { if (by.dev) NET.order(['drop', by.dev, id, n]); return; } gain(id, n); toast(`+${n} ${BLOCKS[id].n}`, 2); dirtySave = true; }
 // a tool or a bare hand can hit a creature that is right in front of you
 let punchT = 0; function punch() { const f = forward(); let b = null, bs = .82; for (const m of prey()) { const d = sub(mid(m), eyeP), l = len(d); if (l > 3.4 + wide(m) || target && target.d < l - wide(m) - .3) continue; const c = dot(d, f) / (l || 1); if (c > bs - wide(m) / Math.max(l, 1) * .35) { b = m; bs = c; } } if (!b) return false; if (now < punchT) return true; punchT = now + .42; P.swing = 1; P.acts = (P.acts || 0) + 1; const h = inHand() || {}; lastW = null; sound('swish'); hit(b, h.dmg || 1.5, f, 5); return true; }
