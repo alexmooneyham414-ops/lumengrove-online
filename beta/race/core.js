@@ -20,7 +20,13 @@ const RC = (() => {
   function road(x, z, hint) { let i = hint; if (i === undefined) i = near[cl(Math.round((z + SIZE) / G), 0, GN - 1) * GN + cl(Math.round((x + SIZE) / G), 0, GN - 1)]; let c = at(i), d = (c.x - x) ** 2 + (c.z - z) ** 2; for (let step = 4; step >= 1; step >>= 1) for (let go = 0; go < 12; go++) { const a = at(i + step), b = at(i - step), da = (a.x - x) ** 2 + (a.z - z) ** 2, db = (b.x - x) ** 2 + (b.z - z) ** 2; if (da < d) { i += step; d = da; } else if (db < d) { i -= step; d = db; } else break; } i = (i % N + N) % N; c = C[i]; const f = (x - c.x) * c.tx + (z - c.z) * c.tz; return { i, s: i + f, lat: (x - c.x) * -c.tz + (z - c.z) * c.tx, f }; }
   const rough = (x, z) => { const r = road(x, z), c = C[r.i], e = at(r.i + (r.f > 0 ? 1 : -1)), y = mx(c.y, e.y, min(1, abs(r.f))) + c.bank * cl(r.lat, -9, 9), t = sm(HALF + .6, HALF + 15, abs(r.lat)); return mx(y, land(x, z), t); };
   const M = SIZE * 2 + 1, H = new Float32Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) H[j * M + i] = rough(i - SIZE, j - SIZE);
-  const base = (x, z) => { x = cl(x + SIZE, 0, M - 1.01); z = cl(z + SIZE, 0, M - 1.01); const i = x | 0, j = z | 0, u = x - i, v = z - j, q = j * M + i; return (H[q] * (1 - u) + H[q + 1] * u) * (1 - v) + (H[q + M] * (1 - u) + H[q + M + 1] * u) * v; };
+  // dents: a finer net of heights, only where something has dug, dropped or gone off. Squares of 8 metres, a point each 25 cm
+  const DO = SIZE - 8, DN = new Map(), dkey = (i, j) => i * 256 + j, dentAt = (x, z) => { const X = (x + DO) / 8, Z = (z + DO) / 8, i = Math.floor(X), j = Math.floor(Z), g = DN.get(dkey(i, j)); if (!g) return 0; const u = (X - i) * 32, v = (Z - j) * 32, a = Math.min(31, u | 0), b = Math.min(31, v | 0), p = u - a, q = v - b, k = b * 33 + a; return (g[k] * (1 - p) + g[k + 1] * p) * (1 - q) + (g[k + 33] * (1 - p) + g[k + 34] * p) * q; };
+  // r: how wide the hole is, d: how deep. The earth that leaves it makes the rim
+  function dent(x, z, r, d) { const R = r * 1.55, i0 = Math.floor((x - R + DO) / 8), i1 = Math.floor((x + R + DO) / 8), j0 = Math.floor((z - R + DO) / 8), j1 = Math.floor((z + R + DO) / 8), top = DO / 4; if (i0 < 0 || j0 < 0 || i1 >= top || j1 >= top) return null; const C = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (!DN.has(dkey(i, j))) { if (DN.size >= 170) return null; } C.push([i, j]); }
+    for (const [i, j] of C) { const k = dkey(i, j); let g = DN.get(k); if (!g) DN.set(k, g = new Float32Array(1089)); const X = i * 8 - DO, Z = j * 8 - DO; for (let b = 0; b < 33; b++) for (let a = 0; a < 33; a++) { const e = Math.hypot(X + a * .25 - x, Z + b * .25 - z) / r; if (e >= 1.55) continue; const q = b * 33 + a, w = e < 1 ? -d * (1 - e * e) ** 1.5 : 0, m = e > .75 ? d * .2 * Math.sin((e - .75) / .8 * Math.PI) ** 2 : 0; g[q] = cl(g[q] + w * Math.max(0, 1 + g[q] / 2.8) + m * Math.max(0, 1 - g[q] / .7), -2.8, .8); } } return C; }
+  const base = (x, z) => DN.size ? raw(x, z) + dentAt(x, z) : raw(x, z);
+  const raw = (x, z) => { x = cl(x + SIZE, 0, M - 1.01); z = cl(z + SIZE, 0, M - 1.01); const i = x | 0, j = z | 0, u = x - i, v = z - j, q = j * M + i; return (H[q] * (1 - u) + H[q + 1] * u) * (1 - v) + (H[q + M] * (1 - u) + H[q + M + 1] * u) * v; };
   const mud = s => sm(.56, .72, noise(s / 26, 2.5)); const wetAt = (s, x, z) => max(mud(s), 1 - sm(9, 34, abs(x - river(z))));
   // two worn lines the wheels drop into, deeper in mud, and small stones in between
   const sway = s => .5 * sin(s * .021) + .35 * sin(s * .053 + 2), groove = (s, lat, wet) => { const a = lat - sway(s) - lineAt(s) * .8, g = (q, w) => exp(-((q / w) ** 2)); return -(.055 + .1 * wet) * (g(a - .82, .26) + g(a + .82, .26)) + .03 * (g(a - 1.3, .2) + g(a + 1.3, .2) + g(a, .4)); };
@@ -114,6 +120,6 @@ const RC = (() => {
     }
     W.cars = W.cars.some(c => c.away) ? W.cars.filter(c => !c.away || c.fin) : W.cars; W.order = [...W.cars].sort((a, b) => (a.fin || 1e9) - (b.fin || 1e9) || b.dist - a.dist); return W;
   }
-  return { C, N, HALF, SIZE, WATER, M, H, at, base, detail, feel, maxTurn, road, river, wetAt, lineAt, SPD, noise, fbm, h2, CARS, PARTS, partCost, build, SKILL, world, step, axes, rescue, drive, trees, cl, mx, sm, car, place, hook: X1 };
+  return { dent, dentAt, DN, DO, raw, C, N, HALF, SIZE, WATER, M, H, at, base, detail, feel, maxTurn, road, river, wetAt, lineAt, SPD, noise, fbm, h2, CARS, PARTS, partCost, build, SKILL, world, step, axes, rescue, drive, trees, cl, mx, sm, car, place, hook: X1 };
 })();
 if (typeof module !== 'undefined') module.exports = RC;
