@@ -8,8 +8,8 @@ const BOSSES = Object.keys(MOBS).filter(k => MOBS[k].boss), CALLS = {}, DROPS = 
     Object.assign(b, { n, w, like, kick: b.dawn === 'ownban', dmg: base, pow: d / base, spd: v, fx, size: z, col, lc: col[1].map(q => Math.min(1, q + .1)), base: { ...BLOCKS[like], lc: col[1] }, st: [Math.min(5, d / 4.5), v * 2.8, 4], d: `${sn} ${b.won ? 'won from ' + MOBS[b.won].n.replace('The', 'the') : b.own ? 'made for the owner' : 'forged from Dawnhearts'}. ${b.dawn === 'ownban' ? 'Swing it at a player in your world to kick them out. ' : ''}Hits for about ${d}. ${EFFECTS[fx]}.` }); icons[i] = itemPic(b); } }); }
 const theName = k => MOBS[k].n.replace('The ', 'the ');
 function callBoss(id) {
-  const k = BLOCKS[id].call; if (mobs.some(m => MOBS[m.k].boss)) return toast('One boss at a time'); const x = P.pos[0] + aimV[0] * 11, z = P.pos[2] + aimV[2] * 11, y = groundY(x, P.pos[1] + 2, z) ?? P.pos[1];
-  summon(k, x, y, z, { tough: true, stun: 1.5, called: id }); spend(id); sound('slam'); shake = 1.5; toast(`${MOBS[k].n} has heard you`, 4);
+  const k = BLOCKS[id].call; if (mobs.some(m => MOBS[m.k].boss && Math.hypot(m.p[0] - P.pos[0], m.p[2] - P.pos[2]) < 90)) return toast('One boss at a time'); const old = mobs.find(m => m.k === k && !m.dead); const x = P.pos[0] + aimV[0] * 11, z = P.pos[2] + aimV[2] * 11, y = groundY(x, P.pos[1] + 2, z) ?? P.pos[1];
+  if (old) { old.p = [x, y, z]; old.v = [0, 0, 0]; old.stun = 1.5; } else { summon(k, x, y, z, { tough: true, stun: 1.5, called: id }); spend(id); } sound('slam'); shake = 1.5; toast(`${MOBS[k].n} has heard you`, 4);
 }
 // a boss that beats you leaves, and you get back what you called it with, so you can try again
 function bossBack() { for (const m of mobs) { if (m.called && !m.dead) gain(m.called, 1); } }
@@ -21,7 +21,7 @@ function stepCore() { if (!playing || !S) return; const on = dawnSet(); if (on !
 const coreId = k => BLOCKS.findIndex(b => b && b.from === k), DAWNHEART = BLOCKS.findIndex(b => b && b.n === 'Dawnheart');
 function trophy(k) {   // everyone who was there gets the prize
   if (k === 'sun') { (S.beat ||= {}).sun = 1; if (S.mode === 'wander') gain(DAWNHEART, 10); if (!TRO.sun) { TRO.sun = 1; store.set('lumengrove.tro', TRO); } sound('make'); return toast(S.mode === 'wander' ? 'The Unlit Sun is broken! Ten Dawnhearts are yours. Forge Dawncore gear in Make.' : 'The Unlit Sun is broken!', 8); }
-  if (k === 'all') { HOL.won = true; (S.beat ||= {}).all = 1; if (S.mode === 'wander') { gain(DROPS.all); gain(DAWNHEART, 10); pay(200, true); } if (!TRO.all) { TRO.all = 1; store.set('lumengrove.tro', TRO); } sound('make'); return toast(S.mode === 'wander' ? 'The Allwrong comes apart at the seams! The Seamripper, ten Dawnhearts and 200 lumens are yours.' : 'The Allwrong comes apart at the seams!', 9); }
+  if (k === 'all') { HOL.won = true; (S.beat ||= {}).all = 1; if (S.mode === 'wander') { gain(DROPS.all); gain(DAWNHEART, 10); pay(60, true); } if (!TRO.all) { TRO.all = 1; store.set('lumengrove.tro', TRO); } sound('make'); return toast(S.mode === 'wander' ? 'The Allwrong comes apart at the seams! The Seamripper, ten Dawnhearts and 200 lumens are yours.' : 'The Allwrong comes apart at the seams!', 9); }
   if (S.mode === 'wander') { gain(DROPS[k]); gain(coreId(k)); if (['king', 'root', 'rime', 'wyrm'].every(q => S.inv[coreId(q)])) setTimeout(() => toast('You hold all four cores. Join them in Make.', 6), 6500); } (S.beat ||= {})[k] = 1; if (!TRO[k]) { TRO[k] = 1; store.set('lumengrove.tro', TRO); }
   toast(`${MOBS[k].n} has fallen. ${S.mode === 'wander' ? BLOCKS[DROPS[k]].n + ' and its core are yours. ' : ''}${RULE.morph ? 'Press M to take its form.' : ''}`, 6);
 }

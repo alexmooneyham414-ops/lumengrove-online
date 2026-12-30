@@ -225,3 +225,37 @@ u{border-radius:3px}#dial{width:128px;height:128px;border:0;border-radius:14px;b
 #toast{font-size:16px;padding:5px 14px;top:20%}#aim{width:42px;margin:-21px}
 @media(max-width:640px){#dial{width:80px;height:80px}#right{width:80px}#goal{width:150px}#bar .slot{border-radius:7px}}
 @media(max-height:520px) and (pointer:coarse){#dial{width:78px;height:78px}#right{width:78px}#bar{max-width:46vw}#xp{width:44vw;bottom:62px}#hud:has(#xp:not([hidden])) #name{bottom:72px}#hud:has(#xp.pts) #name{bottom:90px}#toast{top:58px}#touch button{min-height:40px;font-size:15px}}
+
+/* starting a game */
+#start .panel{width:min(620px,100%)}#start header button{margin-left:0}#startBack{margin-left:auto!important}#startSay{min-height:0;color:#e3d2e6}#startBody{display:grid;gap:8px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}#startBody.six{grid-template-columns:repeat(auto-fill,minmax(min(180px,46%),1fr))}
+#startBody .power{position:relative;align-content:start;min-height:88px}#startBody .power span{font-size:15px;line-height:1.3;color:#ffffffc4}#startBody.two .power{align-content:center;min-height:112px;padding:14px 18px;box-shadow:inset 0 -5px 0 #00000038}#startBody.two strong{font-size:23px}#startBody .one{background:#5c2242}#startBody .many{background:#1f5560}#startBody .foe{background:#8a2430;grid-column:1/-1}#startBody .power:hover{filter:brightness(1.18)}
+#startBody [aria-pressed=true] span{color:#5a2f1c}#startBody .nth{position:absolute;right:10px;top:8px;width:24px;height:24px;border-radius:6px;background:#33131c;color:var(--gold);font-weight:700;text-align:center;line-height:24px}#startBody .goOn{grid-column:1/-1;min-height:48px;font-weight:700;font-size:18px;background:#1f5560}#startBody .goOn:disabled{opacity:.45}
+@media(max-height:520px) and (pointer:coarse){#startBody .power{min-height:66px;padding:8px 12px}#startBody.six{grid-template-columns:repeat(3,1fr)}#startBody.six .power span{font-size:13px}#startBody .goOn{min-height:42px}}
+#startBody .power{display:grid;gap:3px;text-align:left}#startBody.two .power{text-align:center}
+/* motion: short, soft and the same everywhere. Things ease in, ease out and never bounce about */
+:root{--soft:cubic-bezier(.22,.8,.28,1)}
+.over:not([hidden])>.panel,#bag:not([hidden])>*{animation:none}
+.over,#menu,#hud{transition:opacity .2s var(--soft),display .2s allow-discrete}.over[hidden],#menu[hidden],#hud[hidden]{opacity:0;pointer-events:none}.over[hidden] *,#menu[hidden] *{pointer-events:none!important}
+.panel{transition:transform .24s var(--soft)}.over[hidden]>.panel{transform:translateY(8px) scale(.985)}
+#menu .card{transition:transform .28s var(--soft)}#menu[hidden] .card{transform:translateX(-14px)}
+@starting-style{.over:not([hidden]),#menu:not([hidden]),#hud:not([hidden]){opacity:0}.over:not([hidden])>.panel{transform:translateY(12px) scale(.98)}#menu:not([hidden]) .card{transform:translateX(-14px)}}
+button,.slot{transition:transform .16s var(--soft),background-color .16s,color .16s,filter .16s,box-shadow .16s,opacity .2s}.go button{transition:transform .2s var(--soft),background-color .2s}.go button:active:not(:disabled){transform:scale(.98)}
+#toast{transition:opacity .25s,transform .25s var(--soft);transform:translateY(-6px)}#toast.on{transform:none}#name{transition:opacity .25s}#goal,#boss u,#goal u,#xp u{transition:opacity .4s,background-size .3s var(--soft)}
+@media(prefers-reduced-motion:reduce){.over,#menu,#hud,.panel,#menu .card,button,.slot,#toast{transition:none}}
+
+/* the wardrobe */
+#shopBody.wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#shopBody.wear h3{grid-column:1/-1;margin:8px 0 0}#shopBody .cos{display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;padding:8px}#shopBody .cos img{width:100%;max-width:132px;height:auto;border-radius:6px}#shopBody .cos span{font-size:14px;line-height:1.25;color:#ffffffc4}#shopBody .cos .cost{margin-top:auto;font-size:15px;color:var(--gold);font-weight:700}#shopBody .cos[aria-pressed=true] span{color:#5a2f1c}
+#shopBody.ai{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}#shopBody.ai textarea{width:100%;box-sizing:border-box}#shopBody .mk{display:grid;gap:8px}#shopBody .mk p,#shopBody .mk h3{margin:0}#shopBody .mkd{display:grid;justify-items:center;gap:6px;text-align:center}#shopBody .mkd canvas{width:100%;max-width:220px;height:auto;border-radius:8px}#shopBody .mkl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#shopBody .mkl h3{width:100%;margin:0}#parts .more{grid-column:1/-1;min-height:44px}
+@media(max-width:560px){#shopBody.ai{grid-template-columns:1fr}}
+
+/* story mode */
+#tale .panel{width:min(600px,100%)}#taleW{color:var(--gold);font-size:16px}#taleP{font-size:20px;line-height:1.5;margin:8px 0 12px;max-width:52ch}#taleS{color:#ffffffc4;margin:0 0 12px}#taleS:empty{display:none}#taleG{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#taleG:empty{display:none}.gift{display:grid;justify-items:center;gap:4px;padding:10px;background:#ffffff12;border-radius:8px}.gift img{width:150px;height:auto;border-radius:6px}.gift span{font-size:14px;color:#ffffffc4}#taleB button{flex:1}
+#sagaBody.tale{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:8px}#sagaBody .story{display:grid;grid-template-columns:84px 1fr;column-gap:12px;align-content:center;text-align:left}#sagaBody .story img{grid-row:1/5;width:84px;height:auto;border-radius:6px}#sagaBody .story:not(.got) img{filter:brightness(.35) saturate(.4)}#sagaBody .story u{height:5px;margin:4px 0}#sagaBody .story span,#sagaBody .story i{font-size:14px;line-height:1.3}
+#startBody .power em{font-style:normal;font-size:14px;color:var(--gold);margin-top:auto}#startBody [aria-pressed=true] em{color:#5a2f1c;font-weight:700}
+
+.tcard{display:grid;gap:6px;align-content:start}#sagaBody.trade,.marks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#folkBody .marks,#folkBody h3,#folkBody .fine{grid-column:1/-1;margin:4px 0 0}#sagaBody.trade .good,.marks .good{display:grid;justify-items:center;gap:4px;text-align:center;padding:10px}#sagaBody.trade .good .cost,.marks .good .cost{font-size:14px;color:var(--gold)}
+
+/* waking up, and dragging things into slots */
+#dead{background:radial-gradient(circle,#2a0f22d9,#08030ef2)}#dead .panel{width:min(520px,100%);text-align:center}#deadB{display:grid;gap:8px;margin:14px 0}#deadB .power{min-height:64px;text-align:left;align-content:center;padding:10px 18px}#deadB .many{background:#1f5560}#deadB .one{background:#5c2242}#deadB .power:hover{filter:brightness(1.18)}#dead .row button{flex:1}
+#bagBar{display:grid;grid-template-columns:repeat(9,minmax(0,58px));gap:6px;justify-content:center;margin:8px 0 12px;padding:8px;background:#160b28;border-radius:8px;position:sticky;top:0;z-index:2}#bagBar .slot{touch-action:none;width:100%}#bagBar .drop{outline:3px solid var(--gold);outline-offset:1px}#ghost{position:fixed;left:0;top:0;width:56px;height:56px;z-index:99;pointer-events:none;filter:drop-shadow(0 6px 8px #000a)}.held{opacity:.35}#items .slot{cursor:grab}
+#ownTop:has(#ownFind[hidden]):has(#ownN:empty){display:none}

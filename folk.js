@@ -36,12 +36,12 @@ function folkAim() { const f = forward(); let b = null, bd = 4.2; for (const m o
 function folkUse() { const m = playing && !TUT && folkAim(); if (!m) return false; folkTalk(m); return true; }
 function folkDuck(m, by) { if (duckT > 0) return; duckT = 1.2; m.v = [0, 0, 0]; puff(mid(m), MOBS[m.k].lc, .8, 6); sound('chirp'); if (!by) toast(`${nameOf(m)} ducks. "Hey! Trade, not trouble."`, 2.5); }
 function folkTalk(m) {
-  if (m) { folkOn = m; mouse = [0, 0]; for (const k in keys) keys[k] = false; bagOpen = true; playing = false; $('bag').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); $('folk').hidden = false; $('folkN').textContent = `${nameOf(m)}, ${jobOf(m)[0]}`; $('folkSay').textContent = '“' + SAY[m.k][Math.random() * SAY[m.k].length | 0] + '”'; sound('chirp'); drawFolk(); $('folkX').focus({ preventScroll: true }); }
+  if (m) { folkOn = m; mouse = [0, 0]; for (const k in keys) keys[k] = false; bagOpen = true; playing = false; $('bag').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); $('folk').hidden = false; $('folkN').textContent = `${nameOf(m)}, ${jobOf(m)[0]}`; $('folkSay').textContent = '“' + SAY[m.k][Math.random() * SAY[m.k].length | 0] + '”'; sound('chirp'); drawFolk(); $('folkX').focus({ preventScroll: true }); sagaFolk(); }
   else { $('folk').hidden = true; folkOn = null; if (bagOpen) bag(false); }
 }
 function drawFolk() {
   const m = folkOn, w = S.mode === 'wander'; if (!m) return; $('folkBody').replaceChildren(...jobOf(m).slice(1).map(([a, n, b, k]) => { const have = S.inv[a] || 0, e = el('button', 'deal', null, pic(a), el('span', '', `${n} ${BLOCKS[a].n}`), el('b', '', '→'), pic(b), el('span', '', `${k} ${BLOCKS[b].n}`)); e.disabled = w && have < n; e.title = w ? `You have ${have}` : '';
-    e.onclick = () => { if (w) { if ((S.inv[a] || 0) < n) return; spend(a, n); } gain(b, k); S.deals = (S.deals || 0) + 1; dirtySave = true; sound('make'); $('folkSay').textContent = `“Fair trade.” You got ${k} ${BLOCKS[b].n}.`; drawFolk(); }; return e; }));
+    e.onclick = () => { if (w) { if ((S.inv[a] || 0) < n) return; spend(a, n); } gain(b, k); S.deals = (S.deals || 0) + 1; dirtySave = true; sound('make'); $('folkSay').textContent = `“Fair trade.” You got ${k} ${BLOCKS[b].n}.`; drawFolk(); }; return e; }), ...(typeof trader !== 'undefined' && w && jr() ? [el('h3', '', 'For marks'), el('p', 'fine', markSay()), el('div', 'marks', null, ...trader(t => { $('folkSay').textContent = `“Use it well.” ${t}`; }, drawFolk))] : []));
 }
 function folkWay() {      // point at the closest places, from where you are looking
   const f = forward(), L = [...odds.map(o => [ODD[o.k].n, o.x, o.z]), ...towns.filter(t => t.id !== townIn).map(t => [TOWN_N[t.t][t.t ? 0 : t.f], t.x, t.z])].map(([n, x, z]) => [n, x - P.pos[0], z - P.pos[2]]).sort((a, b) => Math.hypot(a[1], a[2]) - Math.hypot(b[1], b[2])).slice(0, 2);

@@ -5,7 +5,7 @@
   const C = window.LUMEN_ACCOUNTS || {}, ON = !!(C.apiKey && C.project), E = C.emulator, W = window;
   const AUTH = (E ? `http://${E}:9099/` : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:', TOKEN = (E ? `http://${E}:9099/` : 'https://') + 'securetoken.googleapis.com/v1/token?key=' + C.apiKey;
   const ROOT = `projects/${C.project}/databases/(default)/documents`, DB = (E ? `http://${E}:8080/v1/` : 'https://firestore.googleapis.com/v1/') + ROOT;
-  const MINE = /^(lumengrove|lumenbeta|lumengrove-classic|lumengrove-classic-shaders|lumengrove-old\d{1,2})\.(save(\.[2-5])?|friendbag|look|name|mods|modids|tro|lum)$/, SLOT = /^(.*\.save)(\.[2-5])?$/, PART = 600000;
+  const MINE = /^(lumengrove|lumenbeta|lumengrove-classic|lumengrove-classic-shaders|lumengrove-old\d{1,2})\.(save(\.[2-5])?|friendbag|look|name|mods|modids|tro|lum|me)$/, SLOT = /^(.*\.save)(\.[2-5])?$/, PART = 600000;
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => localStorage.setItem(k, v), J = (k, d) => { try { return JSON.parse(get(k)) || d; } catch { return d; } };
   const keysHere = () => { const l = []; try { for (let i = 0; i < localStorage.length; i++) if (MINE.test(localStorage.key(i))) l.push(localStorage.key(i)); } catch {} return l; };
   const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };

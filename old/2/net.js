@@ -4,7 +4,7 @@
 const B36 = n => Math.round(n).toString(36), un = s => { const v = parseInt(s, 36); return Number.isFinite(v) ? v : 0; }, KINDS = Object.keys(MOBS), okBlock = b => b >= 0 && b < BLOCKS.length && b !== 24 && BLOCKS[b].k !== 8;
 const cellS = ([x, y, z, b]) => `${B36(x)}.${B36(y)}.${B36(z)}.${B36(b)}`, cellP = s => { const c = s.split('.').map(un); return c.length === 4 && Math.abs(c[0]) < 3e4 && Math.abs(c[2]) < 3e4 && c[1] > 0 && c[1] < CH && okBlock(c[3]) ? c : null; };
 const note = s => { $('netNote').textContent = s; }, tidy = s => String(s ?? '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
-$('myName').value = store.get('lumengrove.name') || ''; $('myName').onchange = () => { store.set('lumengrove.name', tidy($('myName').value)); if (NET) NET.me(); };
+$('myName').value = ME1.get('name') || ''; $('myName').onchange = () => { ME1.set('name', tidy($('myName').value)); if (NET) NET.me(); };
 const HUES = ['#ffc766', '#6fe3d8', '#ff8a9c', '#a8b6ff', '#9be27a', '#ffa25c', '#e59bff', '#fff3e4'];
 
 // The room service only connects people who are signed in and were invited to this page by name. So the panel checks

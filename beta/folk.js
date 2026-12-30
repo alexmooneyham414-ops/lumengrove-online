@@ -41,7 +41,7 @@ function folkTalk(m) {
 }
 function drawFolk() {
   const m = folkOn, w = S.mode === 'wander'; if (!m) return; $('folkBody').replaceChildren(...jobOf(m).slice(1).map(([a, n, b, k]) => { const have = S.inv[a] || 0, e = el('button', 'deal', null, pic(a), el('span', '', `${n} ${BLOCKS[a].n}`), el('b', '', '→'), pic(b), el('span', '', `${k} ${BLOCKS[b].n}`)); e.disabled = w && have < n; e.title = w ? `You have ${have}` : '';
-    e.onclick = () => { if (w) { if ((S.inv[a] || 0) < n) return; spend(a, n); } gain(b, k); S.deals = (S.deals || 0) + 1; dirtySave = true; sound('make'); $('folkSay').textContent = `“Fair trade.” You got ${k} ${BLOCKS[b].n}.`; drawFolk(); }; return e; }));
+    e.onclick = () => { if (w) { if ((S.inv[a] || 0) < n) return; spend(a, n); } gain(b, k); S.deals = (S.deals || 0) + 1; dirtySave = true; sound('make'); $('folkSay').textContent = `“Fair trade.” You got ${k} ${BLOCKS[b].n}.`; drawFolk(); }; return e; }), ...(typeof trader !== 'undefined' && w && jr() ? [el('h3', '', 'For marks'), el('p', 'fine', markSay()), el('div', 'marks', null, ...trader(t => { $('folkSay').textContent = `“Use it well.” ${t}`; }, drawFolk))] : []));
 }
 function folkWay() {      // point at the closest places, from where you are looking
   const f = forward(), L = [...odds.map(o => [ODD[o.k].n, o.x, o.z]), ...towns.filter(t => t.id !== townIn).map(t => [TOWN_N[t.t][t.t ? 0 : t.f], t.x, t.z])].map(([n, x, z]) => [n, x - P.pos[0], z - P.pos[2]]).sort((a, b) => Math.hypot(a[1], a[2]) - Math.hypot(b[1], b[2])).slice(0, 2);

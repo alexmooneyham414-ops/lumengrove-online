@@ -6,8 +6,12 @@ const WEAR = [['Hat', ['Hood', 'None', 'Wide hat', 'Crystal crown', 'Horns', 'Ea
 const rgb = h => [0, 2, 4].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.35);
 const cleanLook = a => WEAR.map(([, l], i) => Number.isInteger(a?.[i]) && a[i] >= 0 ? a[i] % l.length : [0, 0, 0, 1, 0, 0, 0, 0, 6, 14, 8, 9][i]);
 function makeLook(a) { a = cleanLook(a); const c = i => rgb(WEAR[i][1][a[i]]); return { hat: a[0], face: a[1], back: a[2], neck: a[3], skin: c(4), hair: c(5), eye: c(6), cloak: c(7), trim: c(8), scarf: c(9), pant: c(10), boot: c(11) }; }
-let wear = cleanLook(store.get('lumengrove.look')); myLook = makeLook(wear);
-const keepLook = () => { myLook = makeLook(wear); store.set('lumengrove.look', wear); if (NET) NET.me(); };
+// Your look and your name are kept in one place, so every version of the game wears the same thing. The first time, the newest look you already made is taken.
+const ME1 = { all() { try { return JSON.parse(localStorage.getItem('lumengrove.me')) || {}; } catch { return {}; } }, set(k, v) { try { localStorage.setItem('lumengrove.me', JSON.stringify({ ...ME1.all(), [k]: v })); } catch {} store.set('lumengrove.' + k, v); },
+  get(k) { const a = ME1.all(); if (a[k]) return a[k]; let v = store.get('lumengrove.' + k); if (!v) for (const p of ['lumenbeta', 'lumengrove', 'lumengrove-old6', 'lumengrove-old5', 'lumengrove-old4', 'lumengrove-old3', 'lumengrove-old2']) { try { v = JSON.parse(localStorage.getItem(p + '.' + k)); } catch {} if (v) break; } if (v) ME1.set(k, v); return v; } };
+addEventListener('storage', e => { if (e.key !== 'lumengrove.me') return; const a = ME1.all(); if (a.look) { wear = cleanLook(a.look); myLook = makeLook(wear); } if (a.name && document.activeElement !== $('myName')) $('myName').value = a.name; if (NET) NET.me(); });
+let wear = cleanLook(ME1.get('look')); myLook = makeLook(wear);
+const keepLook = () => { myLook = makeLook(wear); ME1.set('look', wear); if (NET) NET.me(); };
 // the preview poses the very same character and paints its boxes on a flat canvas
 let turn = .35, dollOn = false; const doll = $('doll'), dg = doll.getContext('2d');
 function drawDoll(t) {

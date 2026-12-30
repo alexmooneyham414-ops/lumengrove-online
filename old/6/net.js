@@ -6,7 +6,7 @@ const cellS = ([x, y, z, b]) => `${B36(x)}.${B36(y)}.${B36(z)}.${B36(b)}`, cellP
 const note = s => { $('netNote').textContent = s; }, tidy = s => String(s ?? '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
 // one name belongs to the owner of the game. Look-alikes such as A1ex count as the same name.
 const kept = s => /^(the|real|its|im)*(alex|owner)+(real|official|owner)*$/.test(String(s).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[аɑα4@]/g, 'a').replace(/[еεё3]/g, 'e').replace(/[хχ]/g, 'x').replace(/[οо0]/g, 'o').replace(/[1|!ıіιӏ]/g, 'l').replace(/[^a-z]/g, '')), fair = (s, own) => { const n = tidy(s); return kept(n) && !own ? 'Player' : n; };
-$('myName').value = store.get('lumengrove.name') || ''; $('myName').onchange = () => { if (kept(tidy($('myName').value)) && !OWN.is) { $('myName').value = ''; note('That name belongs to the owner of the game. Pick another one.'); } store.set('lumengrove.name', tidy($('myName').value)); if (NET) NET.me(); };
+$('myName').value = ME1.get('name') || ''; $('myName').onchange = () => { if (kept(tidy($('myName').value)) && !OWN.is) { $('myName').value = ''; note('That name belongs to the owner of the game. Pick another one.'); } ME1.set('name', tidy($('myName').value)); if (NET) NET.me(); };
 const HUES = ['#ffc766', '#6fe3d8', '#ff8a9c', '#a8b6ff', '#9be27a', '#ffa25c', '#e59bff', '#fff3e4'];
 
 // The room service only connects people who are signed in and were invited to this page by name. So the panel checks

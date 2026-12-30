@@ -488,6 +488,11 @@ function worldWorker(BLOCKS, CH, SEA) {
       home = s; towns.clear(); skip = new Set(m.skip || []);
       if (m.up) { const near = (x, z) => { for (const t of townsBy(x, z, 60)) if (Math.hypot(t.x - x, t.z - z) < t.R + 24) skip.add(t.id); }; for (const k of edits.keys()) { const [a, b] = k.split(','); near(a * 16 + 8, b * 16 + 8); } if (m.pos) near(m.pos[0], m.pos[2]); towns.clear(); postMessage({ t: 'skip', v: [...skip] }); }
       postMessage({ t: 'spawn', x: s[0] + .5, y: heightAt(s[0], s[1]) + 1, z: s[1] + .5 });
+    } else if (m.t === 'find') {
+      let p = null; const put = (x, z, up) => { x = Math.round(x); z = Math.round(z); p = [x + .5, heightAt(x, z) + 1.05, z + .5]; };
+      if (m.at) put(...m.at); else if (m.w !== undefined) { for (let r = 400; r < 2500 && !p; r += 500) { const t = townsBy(m.x, m.z, r).filter(t => t.t === m.w).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; if (t) { put(t.x + t.R - 3, t.z); } } }
+      else for (let i = 0; i < 14000 && !p; i++) { const a = i * 2.4, r = Math.sqrt(i) * 26, x = Math.round(m.x + Math.cos(a) * r), z = Math.round(m.z + Math.sin(a) * r); if (biomeAt(x, z) === m.b && heightAt(x, z) > SEA + 1 && biomeAt(x + 22, z) === m.b && biomeAt(x - 22, z) === m.b && biomeAt(x, z + 22) === m.b && biomeAt(x, z - 22) === m.b) put(x, z); }
+      postMessage({ t: 'found', p });
     } else if (m.t === 'towns') { postMessage({ t: 'towns', v: townsBy(m.x, m.z, 420) });
     } else if (m.t === 'view') {
       view = m; list = [];

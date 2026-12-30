@@ -2,7 +2,7 @@
 // them, so an answer can never put program code into the game. On claude.ai it asks Claude with the player's own
 // account. Anywhere else the player copies the question to an AI they already use and pastes the answer back.
 const AIM = (() => {
-  let ask = null, busy = null, idea = ''; const ready = window.claude && claude.use ? claude.use('sample').then(s => { ask = s; if (modTab === 'ai' && !$('mods').hidden) drawMods(); }).catch(() => {}) : null;
+  let ask = null, busy = null, idea = ''; const ready = window.claude && claude.use ? claude.use('sample').then(s => { ask = s; if (shopTab === 'ai' && !$('shop').hidden) drawShop(); if (modTab === 'ai' && !$('mods').hidden) drawMods(); }).catch(() => {}) : null;
   const list = a => a.map((n, i) => `${i} ${n}`).join(', ');
   const question = (want, now) => `You design mods for Lumengrove, an original block-building adventure game. Turn the player's idea into ONE mod and answer with only a JSON object, no other words.
 
@@ -61,5 +61,5 @@ My idea: ${JSON.stringify(want)}`;
     }
     box.replaceChildren(...out);
   }
-  return { draw, take, question, ready };
+  return { draw, take, question, ready, loose, asker: () => ask };
 })();

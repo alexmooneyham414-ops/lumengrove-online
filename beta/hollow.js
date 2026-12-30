@@ -5,14 +5,14 @@ let keyAt = -9;
 function useKey() {
   if (now - keyAt < 1.5 || TUT) return; keyAt = now; if (guest()) return toast('Only the host can open the Hollow. Everybody goes together.', 3);
   const out = inHollow(P.pos), to = out ? (S.back && !inHollow(S.back) ? [...S.back] : [...spawn]) : [HOL.x, 40, HOL.z + 78]; if (!out) { S.back = [...P.pos]; S.hollow = 1; }
-  if (P.ride) mount(0); mobs = mobs.filter(m => !LIFE[m.k]); bolts = []; HOL.on = HOL.won = false; P.pos = to; P.vel = [0, 0, 0]; if (!out) { P.yaw = 0; P.pitch = .08; }
+  if (P.ride) mount(0); mobs = mobs.filter(m => !LIFE[m.k] || waits(m)); bolts = []; HOL.on = HOL.won = false; P.pos = to; P.vel = [0, 0, 0]; if (!out) { P.yaw = 0; P.pitch = .08; }
   if (NET) NET.order(['here', ...to.map(v => v.toFixed(1))]); shake = 1; sound('slam'); sound('zap'); dirtySave = true; toast(out ? 'Home again' : 'You are in the Hollow. Walk to the lights in the middle when you are ready.', out ? 2 : 6);
 }
 function stepHollow() {
   if (!S || !inHollow(P.pos)) { HOL.on = HOL.won = false; return; }
   const dx = P.pos[0] - HOL.x, dz = P.pos[2] - HOL.z, d = Math.hypot(dx, dz); if (d > 122) { P.pos[0] = HOL.x + dx / d * 122; P.pos[2] = HOL.z + dz / d * 122; } if (P.pos[1] > CH - 5) { P.pos[1] = CH - 5; P.vel[1] = Math.min(0, P.vel[1]); }
   if (HOL.on && !HOL.won && !guest() && !mobs.some(m => m.k === 'all')) HOL.on = false;
-  if (guest() || HOL.on || !playing && !NET || mobs.some(m => MOBS[m.k].boss)) return; const near = [P, ...(NET ? [...NET.players.values()].filter(r => r.live) : [])].some(q => Math.hypot(q.pos[0] - HOL.x, q.pos[2] - HOL.z) < 21); if (!near || ![[7990, 7984], [8010, 7984], [7990, 8001], [8010, 8001]].every(q => chunkAt(...q))) return;
+  if (!guest() && !HOL.on && mobs.some(m => m.k === 'all')) HOL.on = true; if (guest() || HOL.on || !playing && !NET || mobs.some(m => MOBS[m.k].boss && inHollow(m.p))) return; const near = [P, ...(NET ? [...NET.players.values()].filter(r => r.live) : [])].some(q => Math.hypot(q.pos[0] - HOL.x, q.pos[2] - HOL.z) < 21); if (!near || ![[7990, 7984], [8010, 7984], [7990, 8001], [8010, 8001]].every(q => chunkAt(...q))) return;
   HOL.on = true; const y = groundY(HOL.x, 36, HOL.z - 6) ?? 32; summon('all', HOL.x, y, HOL.z - 6, { tough: true, stun: 2, yaw: 0 }); fx.push({ k: 'burst', p: [HOL.x, y + 3, HOL.z - 6], t: 0, l: 1, c: [.9, .45, 1], R: 12 }); puff([HOL.x, y + 1, HOL.z - 6], [.9, .45, 1], 4, 60); shake = 2.5; sound('slam'); sound('boom'); toast('Something with too many eyes stands up. It is the Allwrong.', 6);
 }
 function hollowSky() {

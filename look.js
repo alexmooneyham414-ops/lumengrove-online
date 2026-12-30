@@ -6,16 +6,22 @@ const WEAR = [['Hat', ['Hood', 'None', 'Wide hat', 'Crystal crown', 'Horns', 'Ea
 const rgb = h => [0, 2, 4].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.35);
 const cleanLook = a => WEAR.map(([, l], i) => Number.isInteger(a?.[i]) && a[i] >= 0 ? a[i] % l.length : [0, 0, 0, 1, 0, 0, 0, 0, 6, 14, 8, 9][i]);
 function makeLook(a) { a = cleanLook(a); const c = i => rgb(WEAR[i][1][a[i]]); return { hat: a[0], face: a[1], back: a[2], neck: a[3], skin: c(4), hair: c(5), eye: c(6), cloak: c(7), trim: c(8), scarf: c(9), pant: c(10), boot: c(11) }; }
-let wear = cleanLook(store.get('lumengrove.look')); myLook = makeLook(wear);
-const keepLook = () => { myLook = makeLook(wear); store.set('lumengrove.look', wear); if (NET) NET.me(); };
+// Your look and your name are kept in one place, so every version of the game wears the same thing. The first time, the newest look you already made is taken.
+const ME1 = { all() { try { return JSON.parse(localStorage.getItem('lumengrove.me')) || {}; } catch { return {}; } }, set(k, v) { try { localStorage.setItem('lumengrove.me', JSON.stringify({ ...ME1.all(), [k]: v })); } catch {} store.set('lumengrove.' + k, v); },
+  get(k) { const a = ME1.all(); if (a[k]) return a[k]; let v = store.get('lumengrove.' + k); if (!v) for (const p of ['lumenbeta', 'lumengrove', 'lumengrove-old6', 'lumengrove-old5', 'lumengrove-old4', 'lumengrove-old3', 'lumengrove-old2']) { try { v = JSON.parse(localStorage.getItem(p + '.' + k)); } catch {} if (v) break; } if (v) ME1.set(k, v); return v; } };
+addEventListener('storage', e => { if (e.key !== 'lumengrove.me') return; const a = ME1.all(); if (a.look) { wear = cleanLook(a.look); myLook = dress(makeLook(wear)); } if (a.name && document.activeElement !== $('myName')) $('myName').value = a.name; if (NET) NET.me(); });
+let wear = cleanLook(ME1.get('look')); myLook = makeLook(wear);      // what you bought goes on top: see wardrobe.js
+const keepLook = () => { myLook = dress(makeLook(wear)); ME1.set('look', wear); if (NET) NET.me(); };
 // the preview poses the very same character and paints its boxes on a flat canvas
-let turn = .35, dollOn = false; const doll = $('doll'), dg = doll.getContext('2d');
+let turn = .35, dollOn = false; const doll = $('doll');
 function drawDoll(t) {
-  if ($('look').hidden) { dollOn = false; return; } requestAnimationFrame(drawDoll);
+  if ($('look').hidden) { dollOn = false; return; } requestAnimationFrame(drawDoll); paintDoll(doll, myLook, turn, t * .002, wornTiers());
+}
+function paintDoll(doll, who, turn, walk, plates, trail) { const dg = doll.getContext('2d');
   const faces = [], R = (B, a, t) => { const c = Math.cos(t), s = Math.sin(t), b = B.map(v => [...v]), i = (a + 1) % 3, j = (a + 2) % 3; for (let k = 0; k < 3; k++) { b[i][k] = B[i][k] * c + B[j][k] * s; b[j][k] = B[j][k] * c - B[i][k] * s; } return b; };
   const boxB = (o, B, l, s, c, e) => { const p = o.map((v, k) => v + B[0][k] * l[0] + B[1][k] * l[1] + B[2][k] * l[2]); for (let a = 0; a < 3; a++) for (const d of [-1, 1]) { const n = B[a].map(v => v * d); if (n[2] <= .02) continue; const i = (a + 1) % 3, j = (a + 2) % 3, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => p.map((w, k) => w + n[k] * s[a] / 2 + B[i][k] * u * s[i] / 2 + B[j][k] * v * s[j] / 2)); const li = e > .3 ? 1.15 : .5 + .32 * Math.max(0, n[1]) + .38 * Math.max(0, n[2] * .7 - n[0] * .5); faces.push({ q, z: p[2] + n[2] * s[a] / 2, c: c.map(v => Math.min(255, (v * li) ** .74 * 255) | 0) }); } };
-  const W = doll.width, H = doll.height, k = H / 2.5; mobArt({ boxB, rot, night: 0 }).keeper({ pos: [0, 0, 0], face: turn, look: turn, pitch: 0, walk: t * .002, go: .12, swing: 0, wave: P.wave, worn: wornTiers() }, [1, 0, 0, 0], null, myLook);
-  dg.clearRect(0, 0, W, H); const g = dg.createRadialGradient(W / 2, H * .45, 20, W / 2, H * .45, H * .6); g.addColorStop(0, '#8a5aa8'); g.addColorStop(1, '#1d1030'); dg.fillStyle = g; dg.fillRect(0, 0, W, H); dg.fillStyle = '#0006'; dg.beginPath(); dg.ellipse(W / 2, H * .925, 130, 26, 0, 0, 7); dg.fill();
+  const W = doll.width, H = doll.height, k = H / 2.5; mobArt({ boxB, rot, night: 0 }).keeper({ pos: [0, 0, 0], face: turn, look: turn, pitch: 0, walk, go: .12, swing: 0, wave: doll.id ? P.wave : 0, worn: plates }, [1, 0, 0, 0], null, who); if (trail) for (let i = 0; i < 16; i++) boxB([Math.sin(i * 2.4) * .62, .1 + (i * .37 % 1) * .9, Math.cos(i * 2.4) * .4], I3, [0, 0, 0], [.09, .09, .09], trail[0][i % trail[0].length], 1);
+  dg.clearRect(0, 0, W, H); const g = dg.createRadialGradient(W / 2, H * .45, 20, W / 2, H * .45, H * .6); g.addColorStop(0, '#8a5aa8'); g.addColorStop(1, '#1d1030'); dg.fillStyle = g; dg.fillRect(0, 0, W, H); dg.fillStyle = '#0006'; dg.beginPath(); dg.ellipse(W / 2, H * .925, W / 3, H * .05, 0, 0, 7); dg.fill();
   // each face is filled dot by dot, keeping whichever is nearest, so nothing shows through
   const im = dg.getImageData(0, 0, W, H), px = im.data, Z = new Float32Array(W * H).fill(-99); for (const f of faces) {
     const q = f.q.map(p => [W / 2 + p[0] * k, H * .92 - p[1] * k, p[2]]), [a, b, , d] = q, ux = b[0] - a[0], uy = b[1] - a[1], vx = d[0] - a[0], vy = d[1] - a[1], D = ux * vy - uy * vx; if (Math.abs(D) < .01) continue;
@@ -23,6 +29,7 @@ function drawDoll(t) {
 }
 function drawParts() {
   $('parts').replaceChildren(...WEAR.map(([n, l], i) => { const box = el('div', i > 3 ? 'sw' : 'pick', null, el('strong', '', n)), row = el('div'); l.forEach((v, j) => { const b = el('button', '', i > 3 ? '' : v); b.type = 'button'; if (i > 3) { b.style.setProperty('background', '#' + v, 'important'); b.setAttribute('aria-label', `${n} colour ${j + 1}`); } b.setAttribute('aria-pressed', wear[i] === j); b.onclick = () => { wear[i] = j; keepLook(); drawParts(); }; row.append(b); }); box.append(row); return box; }));
+  $('parts').prepend(...wardParts());
 }
 $('openLook').onclick = () => { panel('look', true); drawParts(); if (!dollOn) { dollOn = true; requestAnimationFrame(drawDoll); } }; $('lookX').onclick = () => panel('look', false);
 $('dice').onclick = () => { wear = WEAR.map(([, l]) => Math.random() * l.length | 0); keepLook(); drawParts(); };
