@@ -315,3 +315,6 @@ button{transition:background-color .16s ease,color .16s ease,transform .13s ease
 
 #menu .go{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#openYard{background:#2f5a34!important}.go #openYard:hover:not([disabled]){background:#3b7041!important}@media(max-width:640px){#menu .go{grid-template-columns:1fr 1fr}#menu .go #goJourney{grid-column:1/-1}#menu .go #openYard{grid-column:1/-1}}
 #menu .go:has(#goJourney){grid-template-columns:1fr 1fr}#menu .go:has(#goJourney) #goJourney,#menu .go:has(#goJourney) #openYard{grid-column:auto}#openYard .art{display:grid;place-items:center}#openYard .art svg{width:auto;height:66px}
+
+/* four ways to play, two by two */
+#openRace{background:#7a2f3f!important}.go #openRace:hover:not([disabled]){background:#933b4d!important}#openRace .art{display:grid;place-items:center}#openRace .art svg{width:auto;height:66px}#menu .go:has(#goJourney) button{grid-column:auto!important}

@@ -65,7 +65,7 @@
   // asks each named room how busy it is, and tells each answer as it comes. null: nobody is hosting it. { busy }: no answer.
   async function peek(names, each) {
     const p = await broker(undefined), got = {}; let left = names.length;
-    await new Promise(done => { const end = (n, v) => { if (n in got || !names.includes(n)) return; got[n] = v; if (each) each(n, v); if (!--left) done(); }, tidy1 = i => ({ c: Math.min(30, i.c | 0), m: Math.min(30, i.m | 0), n: String(i.n || '').slice(0, 16), w: i.w === 'wander' ? i.j ? 'Journey' : 'Wander' : 'Build', f: !!i.f }), stop = setTimeout(() => { for (const n of names) end(n, { busy: 1 }); done(); }, 12500);
+    await new Promise(done => { const end = (n, v) => { if (n in got || !names.includes(n)) return; got[n] = v; if (each) each(n, v); if (!--left) done(); }, tidy1 = i => ({ c: Math.min(30, i.c | 0), m: Math.min(30, i.m | 0), n: String(i.n || '').slice(0, 16), w: i.w === 'wander' ? 'Journey' : 'Build', f: !!i.f }), stop = setTimeout(() => { for (const n of names) end(n, { busy: 1 }); done(); }, 12500);
       p.on('error', e => { for (const n of names) if (e.type === 'peer-unavailable' && String(e.message).endsWith('lumengrove-' + n)) end(n, null); });
       p.on('connection', c => { const m = c.metadata; if (m && typeof m.of === 'string' && m.info && c.peer === 'lumengrove-' + m.of) end(m.of, tidy1(m.info)); c.on('error', () => {}); });
       for (const n of names) { const c = p.connect('lumengrove-' + n, { reliable: true, serialization: 'json', metadata: { ask: 1 } }); if (c) { c.on('error', () => {}); c.on('data', m => { if (m && m.info) end(n, tidy1(m.info)); }); } } });

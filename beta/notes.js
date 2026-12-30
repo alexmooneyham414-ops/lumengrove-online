@@ -2,8 +2,7 @@
 const JN = typeof stepJourney === 'function';
 const NOTES = [
   ['The menu', [
-    ...(JN ? [['Journey', 'A story with goals. A yellow star shows where to go, and a picture card shows how.', 'goJourney']] : []),
-    ['Wander', 'Survive on your own. Gather, make things, and stay near light at night.', 'goWander'],
+    ['Journey', 'The main game. Survive, gather and make things, and follow the yellow star through quests and stories. Want it quiet? Turn off quests in Settings, under Controls.', 'goJourney'],
     ['Build', 'Every block, flying, and no danger. Good for trying things out.', 'goBuild'],
     ['Sandbox', 'Real physics. Call creatures, cars, bombs and buildings, then push, cut or blow them up.', 'openYard'],
     ['Friends', 'Put in your name, then join a public server, host your own, or type a friend\'s code.', 'openFriends'],
@@ -13,6 +12,7 @@ const NOTES = [
     ['Your look', 'Change your skin, hair, clothes and colours. It is saved for next time.', 'openLook'],
     ['Settings', 'Graphics, light, sound and controls. If it feels slow, choose Fast or Smooth at the top.', 'openSet'],
     ['Worlds', 'You have five worlds. Switch between them or start a new one.', 'openWorlds'],
+    ['Your gear', 'Weapons, tools, armour, cores and boss prizes follow you into every Journey world. Blocks stay where they are.'],
     ['Notes', 'All of these notes are kept here, so you can read them again.', 'openNotes']]],
   ['First day', [
     ['Get wood', 'Hold left click on a tree trunk. Logs become planks, and planks become almost everything.'],

@@ -3,15 +3,15 @@
 const ACTS = [['quest', 'Quests', 'Follow the road, learn powers and raise a pet.'], ['raid', 'Guard a town', 'Keep the lamp lit through five waves, then chase them off.'], ['delve', 'Delve', 'A new maze every time, with a boss at the end.'], ['race', 'Racing', 'Real driving through the canyon, against the clock.'], ['rush', 'Boss rush', 'Eight bosses, one after the other.'], ['lamp', 'Capture the lamp', 'Steal their lamp. First to three.']];
 const SM = { mode: '', multi: false, picks: [] }, hasSaga = !!$('goJourney'), LINE = { q: [], on: '', s: null, wait: 0, t: 0, T: null };
 function startPick(mode) {
-  if (guest() || TUT) return go1(mode); if (started && (mode === 'journey' ? S.mode === 'wander' && S.saga : S.mode === mode && !(mode === 'wander' && S.saga))) return go1(mode); if (NET) return go1(mode);
-  SM.mode = mode; SM.multi = false; SM.step = 1; stepWas = 0; const old = store.get('lumengrove.picks'); SM.picks = Array.isArray(old) ? old.filter(k => ACTS.some(a => a[0] === k)) : []; if (!SM.picks.length) SM.picks = ['quest']; panel('start', true); drawStart();
+  if (guest() || TUT) return go1(mode); if (started && (mode === 'journey' ? S.mode === 'wander' : S.mode === mode)) return go1(mode); if (NET) return go1(mode);
+  if (mode === 'journey' && !opt.quests) mode = 'wander'; SM.mode = mode; SM.multi = false; SM.step = 1; stepWas = 0; const old = store.get('lumengrove.picks'); SM.picks = Array.isArray(old) ? old.filter(k => ACTS.some(a => a[0] === k)) : []; if (!SM.picks.length) SM.picks = ['quest']; panel('start', true); drawStart();
 }
-function go1(mode) { if (hasSaga && !guest()) S.saga = mode === 'journey' ? 1 : 0; play(mode === 'build' ? 'build' : 'wander'); }
-const saga1 = () => { if (hasSaga) S.saga = SM.mode === 'journey' ? 1 : 0; }, big = (cls, t, d, f) => { const b = el('button', 'power ' + cls, null, el('strong', '', t), el('span', '', d)); b.onclick = f; return b; };
+function go1(mode) { if (hasSaga && !guest()) S.saga = mode !== 'build' && opt.quests && !TUT ? 1 : 0; play(mode === 'build' ? 'build' : 'wander'); }
+const saga1 = () => { if (hasSaga) S.saga = SM.mode !== 'build' && opt.quests ? 1 : 0; }, big = (cls, t, d, f) => { const b = el('button', 'power ' + cls, null, el('strong', '', t), el('span', '', d)); b.onclick = f; return b; };
 const lineUp = () => { LINE.q = SM.mode === 'journey' ? SM.picks.filter(k => k !== 'quest') : []; LINE.on = ''; LINE.s = S; LINE.wait = 2; };
 let stepWas = 0; function drawStart() { drawStep(); if (SM.step !== stepWas) { if (stepWas) softly($('startBody'), 8); stepWas = SM.step; } }
 function drawStep() {
-  const J = SM.mode === 'journey', B = $('startBody'), name = { journey: 'Journey', wander: 'Wander', build: 'Build' }[SM.mode]; $('startN').textContent = name; $('startSay').textContent = ''; $('startBack').hidden = SM.step === 1; B.className = SM.step === 1 ? 'two' : J && SM.step === 2 ? 'six' : 'two';
+  const J = SM.mode === 'journey', B = $('startBody'), name = { journey: 'Journey', wander: 'Journey', build: 'Build' }[SM.mode]; $('startN').textContent = name; $('startSay').textContent = ''; $('startBack').hidden = SM.step === 1; B.className = SM.step === 1 ? 'two' : J && SM.step === 2 ? 'six' : 'two';
   if (SM.step === 1) { const next = m => () => { SM.multi = m; SM.step = J ? 2 : 3; if (!J && !m) { panel('start', false); return go1(SM.mode); } drawStart(); }; return B.replaceChildren(big('one', 'Single player', 'Just you, in your own world.', next(false)), big('many', 'Multiplayer', 'Play with friends in one world.', next(true))); }
   if (SM.step === 2) {
     $('startSay').textContent = 'Pick one or more. They start in the order you pick them.';
