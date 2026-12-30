@@ -27,6 +27,7 @@ const NOTES = [
   ['Fighting', [
     ['Reach', 'The dot in the middle turns gold when your weapon can reach. If it is white, step closer.'],
     ['Aim at the body', 'Blows only count if they touch the creature. Swinging over its head misses.'],
+    ['Night packs', 'Some nights a small boss leads a group. Press Tab: the leader is red on the map. They do not see you until you come close.'],
     ['Dash', 'Press R to jump out of the way when a foe winds up.'],
     ['Bosses', 'A boss drops a core. Collect the cores to make stronger gear and reach harder fights.'],
     ['Too busy on screen?', 'Settings, Screen, Fighting effects turns the sparks and flashes down.']]],

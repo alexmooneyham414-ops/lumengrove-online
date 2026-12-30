@@ -28,6 +28,7 @@ const NOTES = [
   ['Fighting', [
     ['Reach', 'The dot in the middle turns gold when your weapon can reach. If it is white, step closer.'],
     ['Aim at the body', 'Blows only count if they touch the creature. Swinging over its head misses.'],
+    ['Night packs', 'Some nights a small boss leads a group. Press Tab: the leader is red on the map. They do not see you until you come close.'],
     ['Dash', 'Press R to jump out of the way when a foe winds up.'],
     ['Bosses', 'A boss drops a core. Collect the cores to make stronger gear and reach harder fights.'],
     ['Too busy on screen?', 'Settings, Screen, Fighting effects turns the sparks and flashes down.']]],
@@ -48,10 +49,14 @@ const NOTES = [
     ['Play with a friend', 'One of you hosts and reads out the code. The other types it in under Join a friend.'],
     ['Keep it open', 'The world runs on the host\'s computer, so it closes when the host leaves.'],
     ['Fight each other', 'Host PvP. The first to 10 knockouts wins.']]],
+  ['Sandbox with friends', [
+    ['Host', 'Open Sandbox. Under Play together, type your name and press Host. Then send the code or the link.'],
+    ['Join', 'Open Sandbox, type the code and press Join. Up to six can play.']]],
   ['Racing', [
     ['Drive', 'W is gas, S is brake, A and D steer, Space is the handbrake.'],
     ['Cameras', 'Press C to change the view. There are six.'],
     ['Stuck?', 'Press R and you are put back on the road.'],
+    ['Stay on the track', 'Too far off the road for too long, and parts shake loose. Get back when the warning shows.'],
     ['Get faster', 'Finish races to earn parts. Spend them on the engine, tyres, springs and more.'],
     ['Rivals', 'In the garage press Race. Choose how many, how good, and how big they are.']]],
   ['Map', [
