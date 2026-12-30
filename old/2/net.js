@@ -22,7 +22,7 @@ async function netState() {
 }
 async function openRoom(code, role) {
   const r = await getLobby(); if (lobbyBad) throw Error(LOCKED);
-  for (let i = 0; ; i++) try { const n = 'ln-' + code.toLowerCase(); return await (window.lumenRooms ? r.join(n, role) : r.join(n)); } catch (e) { if (e && e.text) throw e; const c = e && e.code || ''; if (ENDED.test(c)) throw Error(LOCKED); if (i >= 5) throw Error(`Could not open the room (${c || 'no answer'}). Reload the page and try again.`); note('Still connecting...'); await nap(1000 + i * 800); }
+  for (let i = 0; ; i++) try { const n = 'la-' + code.toLowerCase(); return await (window.lumenRooms ? r.join(n, role) : r.join(n)); } catch (e) { if (e && e.text) throw e; const c = e && e.code || ''; if (ENDED.test(c)) throw Error(LOCKED); if (i >= 5) throw Error(`Could not open the room (${c || 'no answer'}). Reload the page and try again.`); note('Still connecting...'); await nap(1000 + i * 800); }
 }
 // a clock that keeps ticking when the host looks at another tab, where normal page timers nearly stop
 function ticker(ms, f) { try { const u = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`])), w = new Worker(u); w.onmessage = f; return () => { w.terminate(); URL.revokeObjectURL(u); }; } catch (e) { const t = setInterval(f, ms); return () => clearInterval(t); } }
@@ -64,7 +64,7 @@ function makeNet(role, code, room, mode) {
   // the room can end on its own when the line drops: go back in, and send everything again
   function listen() { room.onPeers(() => {}, async e => {
     if (N.over || N.re) return; if (ENDED.test(e.code)) return N.stop('The connection was closed'); N.re = true;
-    for (let i = 0; i < 12 && !N.over; i++) { try { const r = await (await getLobby()).join('ln-' + code.toLowerCase()); if (N.over) return void r.leave().catch(() => {}); room = r; N.re = false; lastHeard = performance.now(); for (const q of R.values()) q.gone = 0; N.me(); listen(); return; } catch (x) { if (x && ENDED.test(x.code)) break; await nap(1500); } }
+    for (let i = 0; i < 12 && !N.over; i++) { try { const r = await (await getLobby()).join('la-' + code.toLowerCase()); if (N.over) return void r.leave().catch(() => {}); room = r; N.re = false; lastHeard = performance.now(); for (const q of R.values()) q.gone = 0; N.me(); listen(); return; } catch (x) { if (x && ENDED.test(x.code)) break; await nap(1500); } }
     if (!N.over) N.stop('The connection was lost, and could not be opened again.'); }); }
   // ---------- receiving ----------
   function pose(r, s, now1) {
@@ -83,7 +83,7 @@ function makeNet(role, code, room, mode) {
   }
   function take(str) {   // a stretch of the host's list of changes: "start|cell|cell"
     if (!str) return []; const a = String(str).split('|'), from = +a[0]; if (!Number.isInteger(from) || from < 0) return []; const list = [];
-    for (let i = 1; i < a.length; i++) { const n = from + i - 1; if (n < ack || early.has(n)) continue; const c = cellP(a[i]); early.set(n, 1); if (!c) continue; const k = c.slice(0, 3).join(); if ((cellSeq.get(k) ?? -1) > n) continue; cellSeq.set(k, n); if (N.role === 'guest' && wait.has(k)) continue; list.push(c); }
+    for (let i = 1; i < a.length; i++) { if (!a[i]) continue; const n = from + i - 1; if (n < ack || early.has(n)) continue; const c = cellP(a[i]); early.set(n, 1); if (!c) continue; const k = c.slice(0, 3).join(); if ((cellSeq.get(k) ?? -1) > n) continue; cellSeq.set(k, n); if (N.role === 'guest' && wait.has(k)) continue; list.push(c); }
     while (early.delete(ack)) ack++; return list;
   }
   function fromHost(q) {

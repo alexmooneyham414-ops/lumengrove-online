@@ -33,7 +33,7 @@ const BLOCKS = [
   { n: 'Deepstone', t: ['deep'], k: 0, hard: 1e9 },
   { n: 'Sunmetal ore', t: ['ore'], k: 0, hard: 2.4 },
   { n: 'Sunmetal', t: ['metal'], k: 0, hard: 2 },
-  { n: 'Wick', t: ['wick'], k: 2, hard: .05, e: [14, 10, 5] },
+  { n: 'Wick torch', t: ['wick'], k: 2, hard: .05, e: [14, 10, 5], d: 'Your torch. Lights caves and nights, and foes will not appear near it. Make it from one log. Press L to put one down.' },
   { n: 'Moon tile', t: ['moon'], k: 0, hard: 1.2 },
   { n: 'Prism lamp', t: ['prism'], k: 0, hard: .5, e: [9, 9, 15] },
   { n: 'Gilded slate', t: ['gilded'], k: 0, hard: 1.6 },

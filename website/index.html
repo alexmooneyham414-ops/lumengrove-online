@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lumengrove website</title>
+<meta name="claude:search" content="The home page of Lumengrove, an original block-building adventure game played in the browser. Shows screenshots of its glowing worlds, creatures, seven materials, weapons, graphics presets and controls, with every version to play and a list of what each update added and fixed. Dark plum, teal and coral look with northern lights.">
+<meta name="description" content="Dig, build and fight for the light in an original block world. Free in your browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="img/i-32.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Grenze+Gotisch:wght@700;800&display=swap">
+<style>
+:root{--plum:#1d1030;--deep:#2b1746;--ink:#fff1e6;--soft:#dccbe0;--coral:#ff8d6b;--gold:#ffdc94;--teal:#0f4f52}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;color-scheme:dark;background:var(--plum);color:var(--ink);font:500 17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Grenze Gotisch","Baloo 2",serif;font-weight:800;line-height:1;margin:0;color:var(--gold);text-wrap:balance}
+h1{font-size:clamp(60px,9vw,120px)}h2{font-size:clamp(36px,5vw,52px)}h3{font-size:22px;line-height:1.2;margin:0}
+p{margin:10px 0 0;max-width:62ch}img{display:block;max-width:100%;height:auto}a{color:inherit}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:8px 28px;border-radius:16px;background:var(--coral);color:#2a0f1c;font-weight:800;font-size:20px;text-decoration:none}
+.btn:hover{background:#ffa88c}:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:0 24px;padding:14px max(5vw,16px)}nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:700}nav a:hover{color:var(--gold)}
+.lead{margin:auto 0;padding:32px max(5vw,16px) 72px;max-width:760px}.lead p{font-size:22px;max-width:21em;margin:14px 0 26px;text-shadow:0 1px 10px #1d1030}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px);align-items:center}
+.two img,.pic{border-radius:20px;width:100%}
+dl{margin:22px 0 0}dt{font-weight:800;font-size:21px;color:var(--gold)}dd{margin:0 0 16px;max-width:52ch}
+#world{background:var(--deep);padding-inline:0}#world .in{padding-inline:max(5vw,16px);max-width:none}
+.reel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:28px;padding:0 max(5vw,16px) 14px;scroll-padding:max(5vw,16px)}
+.reel figure{flex:0 0 min(780px,84vw);margin:0;scroll-snap-align:start}.reel img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:20px}
+figcaption{margin-top:10px;max-width:60ch}figcaption b{color:var(--gold)}
+#light{background:var(--teal)}#light h2,#light b{color:#ffe7b4}
+.cmp{position:relative;margin-top:28px;border-radius:20px;overflow:hidden;aspect-ratio:16/9}.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmp img+img{clip-path:inset(0 0 0 var(--x,50%))}.cmp i{position:absolute;top:0;bottom:0;left:var(--x,50%);width:4px;margin-left:-2px;background:var(--ink)}
+.cmp span{position:absolute;bottom:12px;padding:3px 14px;border-radius:10px;background:#1d1030d9;font-weight:700}.cmp span:last-of-type{right:12px}.cmp span:first-of-type{left:12px}
+.rng{display:flex;align-items:center;gap:16px;margin-top:14px;font-weight:700}input{flex:1;height:44px;margin:0;accent-color:var(--coral)}
+#gear{background:#ffd9c2;color:#3a1630}#gear h2{color:#8a2440}
+.tier{display:grid;grid-template-columns:64px 118px minmax(0,1fr) minmax(0,1.3fr);gap:6px 18px;align-items:center;padding:8px 0;border-top:2px solid #f0b596}.tier img{width:64px;height:64px}
+.bar{display:flex;align-items:center;gap:10px;font-weight:800}.bar i{height:20px;border-radius:7px;background:#c43d55}
+.arms{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(250px,30%),1fr));gap:22px 28px;margin-top:22px}.arms div{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center}.arms img{width:76px;height:76px}.arms p{margin:2px 0 0;line-height:1.35}
+.keys{columns:3 280px;column-gap:48px;margin-top:24px}.keys div{display:flex;gap:14px;break-inside:avoid;padding:7px 0}.keys b{flex:0 0 116px;color:var(--gold)}
+#play{background:var(--deep)}.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:28px 0 34px}.ways p{margin-top:6px}.ways h3{color:var(--gold)}
+
+footer{padding:28px max(5vw,16px);display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;color:var(--soft)}footer p{margin:0}
+@media(max-width:760px){.two,.ways{grid-template-columns:1fr}.lead{padding-bottom:40px;margin:auto 0 0}nav{gap:0 18px}.tier{grid-template-columns:56px minmax(0,1fr) minmax(0,1.2fr)}.tier img{width:56px;height:56px}.tier p{grid-column:2/-1;margin:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+header{position:relative;min-height:min(94vh,900px);display:flex;flex-direction:column;overflow:hidden;background:var(--plum)}
+.sky{position:absolute;inset:0;background:url(img/sun.jpg) 50% 34%/cover;animation:drift 26s ease-in-out infinite alternate}@keyframes drift{to{transform:scale(1.07)}}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#1d1030 2%,#1d103000 46%)}#motes{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+header>nav,.lead{position:relative;z-index:2}
+.lead{margin:auto 0 0;padding:24px max(5vw,16px) 44px;max-width:none;display:flex;flex-wrap:wrap;gap:20px 48px;align-items:end;justify-content:space-between}.lead p{margin:8px 0 0}.go{display:flex;flex-wrap:wrap;gap:12px}.alt{background:#ffe7b4}.alt:hover{background:#fff3d6}
+#versions{background:var(--plum);padding-top:clamp(32px,4vw,56px)}
+.big{display:grid;grid-template-columns:1.25fr 1fr;border-radius:26px;overflow:hidden;background:#5a1230;margin-top:26px}.big>img{width:100%;height:100%;object-fit:cover;min-height:300px}.big>div{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;align-items:flex-start;gap:6px}.big h3{font-size:34px;color:var(--gold)}.big .go{margin-top:16px}
+.tag{padding:1px 12px;border-radius:8px;background:var(--gold);color:#3a1022;font-weight:800;font-size:15px}
+.rows{margin-top:18px}.rows article{display:grid;grid-template-columns:190px 1fr auto;gap:22px;align-items:center;padding:16px 0;border-top:2px solid #4b2b66}.rows img{width:190px;aspect-ratio:8/5;object-fit:cover;border-radius:14px}.rows p{margin:4px 0 0}
+#news{background:#0f4f52}#news h2,#news h3{color:#ffe7b4}#news .log{display:grid;grid-template-columns:1.35fr 1fr;gap:16px 56px;margin-top:20px}#news ul{margin:8px 0 0;padding-left:20px}#news li{margin:7px 0;max-width:58ch}#news b{color:#ffe7b4}
+details{border-top:2px solid #2b7478;margin-top:22px;padding-top:12px}details+details{margin-top:12px}summary{cursor:pointer;font-weight:800;font-size:21px;min-height:44px;display:flex;align-items:center}summary::before{content:"+";width:26px;color:#ffe7b4}details[open] summary::before{content:"\2212"}
+.reel img{transition:transform .5s}.reel figure{overflow:hidden}.reel figure:hover img{transform:scale(1.02)}
+.ai{background:#ffd9c2;color:#3a1630}.ai h2{color:#8a2440}
+@media(max-width:760px){.big,#news .log{grid-template-columns:1fr}.big>img{min-height:0;aspect-ratio:8/5}.rows article{grid-template-columns:112px 1fr}.rows img{width:112px}.rows .btn{grid-column:1/-1;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.sky{animation:none}.reel img{transition:none}}
+</style></head><body>
+<header><div class="sky"></div><canvas id="motes" aria-hidden="true"></canvas>
+<nav aria-label="Main"><a href="#versions">Versions</a><a href="#news">What's new</a><a href="#world">World</a><a href="#light">Light</a><a href="#gear">Gear</a><a href="#controls">Controls</a></nav>
+<div class="lead"><div><h1>Lumengrove</h1><p>Dig, build and fight for the light. Then wake the sun that went out.</p></div><div class="go"><a class="btn" href="https://alexmooneyham414-ops.github.io/lumengrove-online/">Play online</a><a class="btn alt" href="https://alexmooneyham414-ops.github.io/lumengrove-online/beta/">Try the beta</a></div></div></header>
+<main>
+<section class="band" id="versions"><div class="in"><h2>Pick your version</h2>
+<div class="big"><img src="img/storm.jpg" alt="Two bolts of lightning strike a teal meadow in heavy rain" width="1200" height="750"><div><span class="tag">Newest</span><h3>Beta: the Dawncore update</h3><p>Four boss cores, one final boss, storms, music, hunting, tonics, a shop, 36 achievements and an AI that makes mods. New things land here first, so expect a few bugs.</p><div class="go"><a class="btn" href="https://alexmooneyham414-ops.github.io/lumengrove-online/beta/">Play the beta</a></div></div></div>
+<div class="rows">
+<article><img src="img/bosses.jpg" alt="A walking flower, an ice beast with huge horns and a flying serpent" width="1200" height="750"><div><h3>Normal: the Bosses update</h3><p>The steady one. Three bosses you can turn into, PvP, shared mods, armour, vehicles, and online play with friends by link.</p></div><a class="btn alt" href="https://alexmooneyham414-ops.github.io/lumengrove-online/" aria-label="Play the normal game">Play</a></article>
+<article><img src="img/fen.jpg" alt="Tall trees with glowing teal caps under northern lights" width="1200" height="750"><div><h3>Old: the Armour and Mods update</h3><p>Before the bosses came: armour, karts, mods, four new lands and the tutorial.</p></div><a class="btn alt" href="https://alexmooneyham414-ops.github.io/lumengrove-online/old/2/" aria-label="Play the Armour and Mods update">Play</a></article>
+<article><img src="img/king.jpg" alt="The Dusk King, a crowned dark figure under northern lights" width="1200" height="750"><div><h3>Old: the Scythe update</h3><p>Before armour and friends: seven materials, the Dusk King and better digging.</p></div><a class="btn alt" href="https://alexmooneyham414-ops.github.io/lumengrove-online/old/1/" aria-label="Play the Scythe update">Play</a></article>
+<article><img src="img/classic-shaders.jpg" alt="A hill of coral trees with sun shadows and soft clouds" width="1200" height="750"><div><h3>Classic Shaders</h3><p>The very first version with shadows, glow and reflective water.</p></div><a class="btn alt" href="https://alexmooneyham414-ops.github.io/lumengrove-online/classic-shaders/" aria-label="Play Classic Shaders">Play</a></article>
+<article><img src="img/classic.jpg" alt="The same hill in flat light with chunky pixels" width="1200" height="750"><div><h3>Classic</h3><p>The very first version with flat light. The easiest on an old computer.</p></div><a class="btn alt" href="https://alexmooneyham414-ops.github.io/lumengrove-online/classic/" aria-label="Play Classic">Play</a></article>
+</div>
+<p>One free account works in all six. Press Sign in on any version's menu and your worlds follow you. You can also switch with the Versions button inside the game.</p></div></section>
+<section class="band" id="news"><div class="in"><h2>What's new</h2><p>The Dawncore update, December 2026, in the beta.</p><div class="log"><div><h3>Added</h3><ul>
+<li><b>The Unlit Sun.</b> Beat all four bosses, join their cores and wake the final one. It drops what you need for Dawncore armour and four Dawncore weapons.</li>
+<li><b>Weather and events.</b> Rain, lightning storms, snow, falling stars and stranger things.</li>
+<li><b>Music</b> that changes for day, night, caves and boss fights. It has its own volume slider.</li>
+<li><b>Lots of new sounds.</b> Steps and digging match the block, every creature has a voice, and you hear birds, crickets, cave drips, rain and thunder.</li>
+<li><b>Lumens, a shop and 36 achievements.</b> Achievements pay lumens. Press U to spend them.</li>
+<li><b>Hunting and cooking.</b> Peaceful animals drop food, which heals you. Tame ones are safe.</li>
+<li><b>Five tonics</b> for speed, strength, tough skin, jumping and digging.</li>
+<li><b>Ask AI</b> in the Mods menu: say what you want and it makes the mod, sounds included. Every mod now has its own sounds.</li>
+<li><b>Five public servers.</b> Anyone can host or join one under Play with friends, up to 30 players each.</li>
+<li><b>Three more presets:</b> Smooth, Rich and Cinematic, plus warmer, deeper colours.</li>
+<li><b>Old updates</b> you can still play, with accounts in every version.</li></ul></div>
+<div><h3>Fixed and improved</h3><ul>
+<li>Far fewer foes while you mine, and none appear beside a torch.</li>
+<li>Torches are first in the crafting list, cost one log to start, and go down with L.</li>
+<li>Picks dig faster.</li>
+<li>Vehicles drive properly. Karts sink and flood instead of floating on water, grip the road, lean on slopes and no longer poke into walls. Flyers stay out of the water.</li>
+<li>Boss forms opened without a fight. Now you must beat that boss in the world you are playing.</li>
+<li>The first block placed after a friend joined never reached them.</li>
+<li>A player let back in after a kick was removed again.</li>
+<li>Nobody can take the owner's name or copy the owner's crown.</li></ul></div></div>
+<details><summary>The Bosses update, now the normal game</summary><ul><li>Added Rootmother, Rimehorn and the Cinder Wyrm, boss forms, PvP matches, creature orbs, and mods shared between players.</li><li>Added free accounts and the Versions button.</li><li>Fixed friends dropping out when the host switched tabs.</li></ul></details>
+<details><summary>The Armour and Mods update</summary><ul><li>Added 28 pieces of armour, karts, flyers and boats, the mod maker, your own look, friends, four new lands and the voiced tutorial.</li></ul></details>
+<details><summary>The Scythe update</summary><ul><li>Fixed the scythe pointing backwards and the glider that looked like a hole in the sky.</li><li>Digging got a real swing, flying chips and the right tool by itself.</li></ul></details></div></section>
+<section class="band"><div class="in two"><img src="img/gear.jpg" alt="A player in pale gold Dawncore armour in front of coral trees" width="1200" height="750"><div><h2>Four cores wake the sun</h2><dl>
+<dt>Beat the four bosses</dt><dd>The Dusk King, Rootmother, Rimehorn and the Cinder Wyrm each drop a core.</dd>
+<dt>Join the cores</dt><dd>Together they call the Unlit Sun, the hardest fight in the game.</dd>
+<dt>Wear the dawn</dt><dd>Its heart makes Dawncore armour. The full set lets you fly.</dd></dl></div></div></section>
+<section class="band" id="world"><div class="in"><h2>Nine biomes and plenty of company</h2><p>Coral forest, flame grove, dunes, bell glade, breeze meadow, amber prairie, rose plains, frostfell and crystal barrens. Make mixed, flat, island or mountain worlds, and keep five at once.</p></div>
+<div class="reel" tabindex="0" role="region" aria-label="Screenshots">
+<figure><img src="img/cryst.jpg" alt="Pink, blue and orange crystal towers glowing at night under green northern lights"><figcaption><b>Crystal barrens.</b> Every crystal lights the ground around it in its own colour.</figcaption></figure>
+<figure><img src="img/foes.jpg" alt="Four hostile creatures standing in a meadow"><figcaption><b>Foes.</b> Rotwalkers, Hornskulls, Skitters and Emberhounds, plus shades, Duskwings and Lurkers.</figcaption></figure>
+<figure><img src="img/friends.jpg" alt="A leafy stag, a mossy tortoise, a floating pink creature and a round pink animal"><figcaption><b>Friends.</b> Feed a glowfruit to a tumble and it follows you, lighting your way.</figcaption></figure>
+<figure><img src="img/isles.jpg" alt="A sandy coast with clear water and sun glitter"><figcaption><b>Islands.</b> Clear shallows, reflections and coral treetops.</figcaption></figure>
+</div></section>
+<section class="band" id="light"><div class="in"><h2>As plain or as beautiful as you like</h2><p>Nine presets run from <b>Simple</b>, with flat light for slower computers, up to <b>Meltdown</b>, which ray traces shadows and reflections and may bring your computer to its knees. About 35 more settings are yours to change.</p>
+<div class="cmp" id="cmp"><img src="img/hero-simple.jpg" alt="A flower-covered hill with flat, simple light"><img src="img/hero.jpg" alt="The same hill with soft shadows, haze and coloured crystal light"><i></i><span>Simple</span><span>Beautiful</span></div>
+<label class="rng" for="x">Drag to compare <input id="x" type="range" min="0" max="100" value="50"></label></div></section>
+<section class="band ai"><div class="in"><h2>Say it, and it becomes a mod</h2><p>Open Mods, choose Ask AI and type something like "a frozen hammer that explodes, and a tiny fast boat". Change what you want, save it, and publish it for everyone.</p><p>The one-button way is in the <a href="https://claude.ai/artifact/H8JTjeCUCXAS2qcYYEfm1w">beta on Claude</a> and uses your own Claude account. In the beta on this site, you copy the question into any AI chat and paste back the answer.</p></div></section>
+<section class="band" id="gear"><div class="in"><h2>Seven materials, each harder to reach</h2><p>Every material makes a blade, an axe and a pick. Better picks open deeper ores, all the way to the fallen star behind Starforged gear. Bars show blade damage.</p><div id="tiers" style="margin-top:22px"></div>
+<h3 style="margin-top:44px;font-size:28px">Nine weapons that break the rules</h3><div class="arms" id="arms"></div></div></section>
+<section class="band" id="controls"><div class="in"><h2>Controls</h2><div class="keys" id="keys"></div></div></section>
+<section class="band" id="play"><div class="in"><h2>Start playing</h2><div class="ways">
+<div><h3>With friends</h3><p>Press Play with friends, host a world and send the link. Up to 8 people, and nobody needs an account. The beta also has public servers for up to 30.</p></div>
+<div><h3>On a phone</h3><p>Hold it sideways. Left side moves, right side looks, tap to place, hold to dig.</p></div>
+<div><h3>Your worlds</h3><p>Worlds save in your browser. Sign in to keep them safe and play them on another device.</p></div></div>
+<div class="go"><a class="btn" href="https://alexmooneyham414-ops.github.io/lumengrove-online/beta/">Play the beta</a><a class="btn alt" href="https://alexmooneyham414-ops.github.io/lumengrove-online/">Play normal</a></div></div></section>
+</main>
+<footer><p>Lumengrove is an original game. All pictures here were taken in the game.</p><a href="#versions">Back to the versions</a></footer>
+<script>{
+const $=i=>document.getElementById(i);
+$('tiers').innerHTML=[['Palewood',14,3,'Pick breaks stone and cinder ore'],['Slate',17,4,'Pick adds rustiron and sunmetal'],['Rustiron',20,6,'Pick adds tideglass and meteor rock'],['Sunmetal',23,7,'Mines what rustiron can, faster'],['Tideglass',26,10,'Pick adds duskheart'],['Duskheart',29,14,'Pick adds fallen stars'],['Starforged',32,21,'Cuts through anything']].map(([n,i,d,t])=>`<div class="tier"><img src="img/i-${i}.png" alt=""><h3>${n}</h3><div class="bar"><i style="width:${d/21*78}%"></i>${d}</div><p>${t}</p></div>`).join('');
+$('arms').innerHTML=[[0,"Dawnblade","Sweeps through everything in front of you."],[1,"Comet bow","Hold to draw, let go to loose a burning comet that bursts where it lands."],[2,"Moon ring","Throw it. It cuts through foes and flies back to your hand."],[3,"Storm staff","Lightning that leaps between up to five foes."],[4,"Quake hammer","A slam that sends a shockwave out in every direction."],[5,"Sunlance","Hold for a ray of pure daylight. Let it cool before it overheats."],[35,"Tide spear","A long, fast thrust that runs through a whole line of foes."],[36,"Frost bloom","Throws a flower of ice that freezes everything near it."],[37,"Void scythe","Spins all the way around you and drinks light from each foe it cuts."]].map(([i,n,d])=>`<div><img src="img/i-${i}.png" alt=""><span><h3>${n}</h3><p>${d}</p></span></div>`).join('');
+$('keys').innerHTML=[['W A S D','Move'],['Space','Jump, swim, fly up'],['Shift','Run, or fly down'],['Left mouse','Dig, or use your weapon'],['Right mouse','Place, eat or feed'],['1 to 9','Choose an item'],['E','Bag and crafting'],['R','Dash out of danger'],['C','Change camera view'],['Z','Zoom in'],['V','Full screen'],['F3','Info screen'],['N','Creature names'],['F','Fly (Build)'],['T','Skip two hours (Build)'],['L','Place a torch'],['U','Shop (beta)'],['M','Boss forms'],['G','Call a foe (Build)']].map(([k,t])=>`<div><b>${k}</b><span>${t}</span></div>`).join('');
+$('x').addEventListener('input',e=>$('cmp').style.setProperty('--x',e.target.value+'%'));
+const mc=$('motes'),mx=mc.getContext('2d');if(!matchMedia('(prefers-reduced-motion:reduce)').matches){let W,H,on=true;const fit=()=>{W=mc.width=mc.clientWidth;H=mc.height=mc.clientHeight};fit();addEventListener('resize',fit);const M=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),s:1.5+Math.random()*3.5,v:.02+Math.random()*.05,p:Math.random()*6}));
+new IntersectionObserver(e=>{const w=on;on=e[0].isIntersecting;if(on&&!w)requestAnimationFrame(go)}).observe(mc);let last=0;function go(t){if(!on)return;requestAnimationFrame(go);const d=Math.min(.05,(t-last)/1000);last=t;mx.clearRect(0,0,W,H);for(const m of M){m.y-=m.v*d;if(m.y<-.02)m.y=1.02;mx.globalAlpha=.35+.4*Math.sin(t/900+m.p);mx.fillStyle=m.p>3?'#ffdc94':'#ffb39c';mx.fillRect((m.x+Math.sin(t/4000+m.p)*.02)*W,m.y*H,m.s,m.s)}}requestAnimationFrame(go)}
+}</script></body></html>

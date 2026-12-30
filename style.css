@@ -110,3 +110,5 @@ textarea{font:inherit;color:inherit;background:#120a20;border:1px solid #ffc7665
 #score{position:absolute;right:18px;top:250px;min-width:170px;padding:8px 14px;border-radius:14px;background:#1d1030d0;border:2px solid #ff8a9c80;font-size:17px}#score[hidden]{display:none}#score small{font-size:14px;color:#ffc3cc}#score div{display:flex;justify-content:space-between;gap:16px}#score .me{color:#ffe08a}@media(max-height:520px){#score{top:auto;bottom:96px;right:auto;left:10px;min-width:130px;padding:4px 10px;font-size:14px}}
 .pal.rival::after{content:"";display:block;height:6px;margin:2px 0 4px;border-radius:3px;background:linear-gradient(90deg,#ff5a5a var(--hp,100%),#0009 0)}
 #netMods .row{justify-content:space-between;align-items:center;margin:4px 0}#pvpB[aria-pressed=true]{background:linear-gradient(#ff9d8a,#e0486a);color:#2b0d18}
+
+#tLight{right:104px;bottom:104px}@media(max-height:520px) and (pointer:coarse){#tLight{right:112px;bottom:182px}}

@@ -5,7 +5,7 @@
   const C = window.LUMEN_ACCOUNTS || {}, ON = !!(C.apiKey && C.project), E = C.emulator, W = window;
   const AUTH = (E ? `http://${E}:9099/` : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:', TOKEN = (E ? `http://${E}:9099/` : 'https://') + 'securetoken.googleapis.com/v1/token?key=' + C.apiKey;
   const ROOT = `projects/${C.project}/databases/(default)/documents`, DB = (E ? `http://${E}:8080/v1/` : 'https://firestore.googleapis.com/v1/') + ROOT;
-  const MINE = /^(lumengrove|lumenbeta|lumengrove-classic|lumengrove-classic-shaders)\.(save(\.[2-5])?|friendbag|look|name|mods|modids)$/, SLOT = /^(.*\.save)(\.[2-5])?$/, PART = 600000;
+  const MINE = /^(lumengrove|lumenbeta|lumengrove-classic|lumengrove-classic-shaders|lumengrove-old\d{1,2})\.(save(\.[2-5])?|friendbag|look|name|mods|modids|tro|lum)$/, SLOT = /^(.*\.save)(\.[2-5])?$/, PART = 600000;
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => localStorage.setItem(k, v), J = (k, d) => { try { return JSON.parse(get(k)) || d; } catch { return d; } };
   const keysHere = () => { const l = []; try { for (let i = 0; i < localStorage.length; i++) if (MINE.test(localStorage.key(i))) l.push(localStorage.key(i)); } catch {} return l; };
   const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };
@@ -32,6 +32,8 @@
   }
   // the shelf of mods this person has published: everyone can read it, only they (or the owner) can change it
   if (ON) W.lumenShelf = { me: me && me.u, get boss() { return owner; }, all: async () => { const d = await call(DB + '/mods?pageSize=200&key=' + C.apiKey, {}); return (d.documents || []).map(x => ({ who: x.name.split('/').pop(), j: x.fields.j.stringValue })); }, put: (who, j) => db('/mods/' + who, { method: 'PATCH', body: JSON.stringify({ fields: { j: { stringValue: j } } }) }) };
+  // the owner's public note to everybody who is playing: anyone can read it, only the owner can write it
+  if (ON) W.lumenLive = { get: async () => (await call(DB + '/live/now?key=' + C.apiKey, {}, 12000)).fields.j.stringValue, put: j => db('/live/now', { method: 'PATCH', body: JSON.stringify({ fields: { j: { stringValue: j } } }) }) };
   let running = null; const sync = opening => running || (running = work(opening).finally(() => { running = null; }));
   async function work(opening) {   // opening: before play, so newer copies may replace what is here. Otherwise only send.
     const ix = await index(), meta = J('lumenacct.meta', { u: me.u, k: {} }), send = [], moved = []; let changed = false, later = false; const note1 = (k, r, v) => { meta.k[k] = { t: r.t, h: hash(v) }; };
@@ -42,7 +44,8 @@
         if (q && /classic/.test(k) === false) { const free = ['', '.2', '.3', '.4', '.5'].map(s => q[1] + s).find(f => get(f) === null && !ix.k[f] && !send.some(s => s[0] === f)); if (free) { put(free, L); send.push([free, L]); moved.push(+(free.split('.save.')[1] || 1)); } else put('lumenacct.spare.' + k, L); } else if (q) put('lumenacct.spare.' + k, L); }
       if (L !== R) { put(k, R); changed = true; } note1(k, r, R);
     }
-    put('lumenacct.meta', JSON.stringify(meta)); if (send.length) await push(ix, send); return { changed: changed || moved.length > 0, moved, later };
+    put('lumenacct.meta', JSON.stringify(meta)); const old = send.filter(s => /-old\d/.test(s[0])), main = send.filter(s => !old.includes(s)); if (main.length) await push(ix, main); if (old.length) try { await push(main.length ? await index() : ix, old); } catch (e) { if (e.status !== 403) throw e; /* worlds of the old updates need the newest rules; everything else is already safe */ }
+    return { changed: changed || moved.length > 0, moved, later };
   }
   const wipe = () => { for (const k of keysHere()) localStorage.removeItem(k); for (const k of ['lumenacct.me', 'lumenacct.meta']) localStorage.removeItem(k); Storage.prototype.setItem = () => {}; location.reload(); };   // the game must not write the open world back while the page closes
   const saveGame = () => { try { dispatchEvent(new Event('pagehide')); } catch {} };

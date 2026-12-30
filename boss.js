@@ -11,7 +11,7 @@ function callBoss(id) {
 }
 let TRO = store.get('lumengrove.tro') || {};
 function trophy(k) {   // everyone who was there gets the prize
-  if (S.mode === 'wander') gain(DROPS[k]); if (!TRO[k]) { TRO[k] = 1; store.set('lumengrove.tro', TRO); }
+  if (S.mode === 'wander') gain(DROPS[k]); (S.beat ||= {})[k] = 1; if (!TRO[k]) { TRO[k] = 1; store.set('lumengrove.tro', TRO); }
   toast(`${MOBS[k].n} has fallen. ${S.mode === 'wander' ? BLOCKS[DROPS[k]].n + ' is yours. ' : ''}${RULE.morph ? 'Press M to take its form.' : ''}`, 6);
 }
 function bossDown(m) { boom([m.p[0], m.p[1] + 2, m.p[2]], 6, 0, MOBS[m.k].lc || [.8, .5, 1]); shake = 2; if (NET) NET.trophy(m.k); trophy(m.k); }
@@ -22,7 +22,7 @@ function bossStrike(m, D, d, dx, dz, near, fire) {   // the moves only the new b
 }
 
 // ---------- taking a boss's form ----------
-const MORPH = { cd: 0, cd2: 0, body: null }, canMorph = k => TRO[k] || OWN.is;
+const MORPH = { cd: 0, cd2: 0, body: null }, canMorph = k => !!(guest() ? TRO[k] : S && S.beat && S.beat[k]);   // no shortcuts, not even for the owner: beat it in this world first
 function morph(k) {
   if (k && (!RULE.morph || !canMorph(k) || TUT)) return; if (P.ride) mount(0); if (!k && !P.morph) return; const was = P.morph; P.morph = k || ''; MORPH.body = k ? { id: 1, k, p: P.pos, v: [0, 0, 0], yaw: 0, t: 1, walk: 0, go: 0, hp: 1, hue: .3, atk: 0, dis: 0, sq: 0, air: 0 } : null;
   if (k) { if (!was) MORPH.cam = camMode; camMode = 1; } else { camMode = MORPH.cam || 0; if (!canFly()) P.fly = false; } mouse = [0, 0]; draw = 0; puff([P.pos[0], P.pos[1] + .6, P.pos[2]], k ? MOBS[k].lc : [.6, 1, .8], 2.4, 40); sound(k ? 'slam' : 'make'); shake = k ? .8 : 0; labelMorph();
@@ -39,7 +39,7 @@ function morphAct() {      // left button: a heavy blow. Right button: the speci
 MORPH.draw = A => { const B = MORPH.body, v = Math.hypot(P.vel[0], P.vel[2]); B.p = P.pos; B.t += dt; B.atk = Math.max(0, B.atk - dt * 1.8); B.yaw = P.yaw + Math.PI; B.go += (clamp(v / 3, 0, 1) - B.go) * Math.min(1, dt * 8); B.walk += Math.min(v, 7) * dt * 1.4; B.hp = S.glow; B.rage = S.glow < 35; A.mob(B, lightAt(...eyeP)); };
 function morphMenu(o) {
   const X = $('morph'); if (o === !X.hidden) return; if (o) { if (!RULE.morph || TUT || !started) return; if (bagOpen) $('bag').hidden = true; bagOpen = true; playing = false; mouse = [0, 0]; for (const k in keys) keys[k] = false; X.hidden = false; if (document.pointerLockElement) document.exitPointerLock();
-    $('morphBody').replaceChildren(...BOSSES.map(k => { const b = el('button', 'ownI foe', null, pic(CALLS[k] || BLOCKS.findIndex(q => q && q.orb === k)), el('strong', '', MOBS[k].n), el('span', '', canMorph(k) ? 'Take this form' : 'Beat it first')); b.disabled = !canMorph(k); b.onclick = () => { morphMenu(false); morph(k); }; return b; })); }
+    $('morphBody').replaceChildren(...BOSSES.map(k => { const b = el('button', 'ownI foe', null, pic(CALLS[k] || BLOCKS.findIndex(q => q && q.orb === k)), el('strong', '', MOBS[k].n), el('span', '', canMorph(k) ? 'Take this form' : 'Beat it in this world first')); b.disabled = !canMorph(k); b.onclick = () => { morphMenu(false); morph(k); }; return b; })); }
   else { X.hidden = true; bagOpen = true; bag(false); }
 }
 const labelMorph = () => { $('tMorph').hidden = !RULE.morph; $('tMorph').textContent = P.morph ? 'Turn back' : 'Morph'; $('tSpec').hidden = !P.morph; };
