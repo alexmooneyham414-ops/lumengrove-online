@@ -23,20 +23,20 @@ $('bagHome').onclick = () => setHome(P.pos);
 
 // ---------- the bag: drag a thing onto the slot you want ----------
 const HAND = { id: 0, drag: null };
-function putAt(id, i) { if (!id || i < 0 || i > 8) return; const o = S.bar.indexOf(id); if (o >= 0) S.bar[o] = S.bar[i]; S.bar[i] = id; sel = i; HAND.id = 0; sound('place'); dirtySave = true; drawBar(); drawBag(); }
+function putAt(id, i) { if (!id || i < 0 || i > 8) return; const o = S.bar.indexOf(id); if (o >= 0) S.bar[o] = S.bar[i]; else if (S.bar[i]) (S.away ||= {})[S.bar[i]] = 1; S.bar[i] = id; if (S.away) delete S.away[id]; sel = i; HAND.id = 0; sound('place'); dirtySave = true; drawBar(); drawBag(); }
 // a plain press fills an empty slot. With no slot free, the next slot you press is the one it goes in
-function chosen(id) { const o = S.bar.indexOf(id), e = S.bar.findIndex(b => !b); if (o >= 0) { sel = o; HAND.id = id; } else if (e >= 0) { S.bar[e] = id; sel = e; HAND.id = id; dirtySave = true; } else HAND.id = id; drawBar(); drawBag(); }
+function chosen(id) { const o = S.bar.indexOf(id), e = S.bar.findIndex(b => !b); if (o >= 0) { sel = o; HAND.id = id; } else if (e >= 0) { S.bar[e] = id; if (S.away) delete S.away[id]; sel = e; HAND.id = id; dirtySave = true; } else HAND.id = id; drawBar(); drawBag(); }
 function drawHand() {
-  $('bagBar').replaceChildren(...S.bar.map((id, i) => { const b = slot(id, i === sel, () => { if (HAND.id && HAND.id !== S.bar[i]) return putAt(HAND.id, i); sel = i; HAND.id = S.bar[i] || 0; drawBar(); drawBag(); }, i + 1); b.dataset.i = i; if (id) hold(b, id); return b; }));
-  if (tab !== 'make' && tab !== 'wear') $('bagTip').textContent = HAND.id && S.bar.indexOf(HAND.id) < 0 ? `Now press the slot for ${BLOCKS[HAND.id].n}, or drag it there.` : 'Drag a thing onto the slot you want. The number keys work too.';
+  $('bagBar').replaceChildren(...S.bar.map((id, i) => { const b = slot(id, i === sel, () => { if (HAND.id && HAND.id !== S.bar[i]) return putAt(HAND.id, i); sel = i; HAND.id = S.bar[i] || 0; drawBar(); drawBag(); }, i + 1); b.dataset.i = i; if (id) hold(b, id, true); return b; }));
+  if (typeof SENSE.draw === 'function') SENSE.draw(); if (tab !== 'make' && tab !== 'wear') $('bagTip').textContent = HAND.id && S.bar.indexOf(HAND.id) < 0 ? `Now press the slot for ${BLOCKS[HAND.id].n}, or drag it there.` : 'Drag a thing onto the slot you want. To take it out, drag it off the bar or right click it.';
 }
-function hold(b, id) {
-  b.addEventListener('pointerdown', e => { if (e.button) return; const d = { id, x: e.clientX, y: e.clientY, g: null, b, p: e.pointerId }; HAND.drag = d; });
+function hold(b, id, bar) {
+  b.addEventListener('pointerdown', e => { if (e.button) return; const d = { id, bar, x: e.clientX, y: e.clientY, g: null, b, p: e.pointerId }; HAND.drag = d; });
   b.draggable = false; b.addEventListener('dragstart', e => e.preventDefault());
 }
 const slotAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest('#bagBar .slot, #bar .slot'); return !b ? -1 : [...b.parentNode.children].indexOf(b); };
 addEventListener('pointermove', e => { const d = HAND.drag; if (!d || e.pointerId !== d.p) return; if (!d.g) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return; d.g = pic(d.id); d.g.id = 'ghost'; document.body.append(d.g); d.b.classList.add('held'); } d.g.style.transform = `translate(${e.clientX - 28}px,${e.clientY - 28}px)`; const i = slotAt(e); [...$('bagBar').children].forEach((s, j) => s.classList.toggle('drop', i === j)); });
-const letGo = e => { const d = HAND.drag; if (!d || e.pointerId !== d.p) return; HAND.drag = null; if (!d.g) return; d.g.remove(); d.b.classList.remove('held'); const i = e.type === 'pointerup' ? slotAt(e) : -1; [...$('bagBar').children].forEach(s => s.classList.remove('drop')); const eat1 = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat1, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat1, true), 60); if (i >= 0) putAt(d.id, i); };
+const letGo = e => { const d = HAND.drag; if (!d || e.pointerId !== d.p) return; HAND.drag = null; if (!d.g) return; d.g.remove(); d.b.classList.remove('held'); const i = e.type === 'pointerup' ? slotAt(e) : -1; [...$('bagBar').children].forEach(s => s.classList.remove('drop')); const eat1 = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat1, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat1, true), 60); if (i >= 0) putAt(d.id, i); else if (d.bar && e.type === 'pointerup') SENSE.away(d.id); };
 addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
 addEventListener('keydown', e => { if ($('bag').hidden || !/^Digit[1-9]$/.test(e.code) || !HAND.id || /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.preventDefault(); e.stopImmediatePropagation(); putAt(HAND.id, +e.code[5] - 1); }, true);
 

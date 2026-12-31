@@ -14,3 +14,9 @@ Rules the owner asked to always follow:
 - At the end of each piece of work, recommend a few new ideas that fit these rules and make the game more fun, less boring and full of endless things to do. Now and then include ideas for a better, longer story mode.
 - When a job is about realism or physics, add good ideas of your own too, as long as they are cheap to run.
 - Use any connected plugin or connector that fits without asking the owner first. Only ask when it truly needs them (money, their password, or something that cannot be undone).
+- When the owner sends a random idea (a few words or sentences that read like "maybe later", not a request for now), do NOT build it. Save it in the "Saved ideas" list below. At the end of every reply, show that list, and ask if they want any of them now. Their memory is bad, so the list is how they remember.
+- Release each finished piece on its own, and say which plugins were used for it and what is still left.
+
+## Saved ideas (from the owner, not started)
+
+- (none yet)

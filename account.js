@@ -5,7 +5,7 @@
   const C = window.LUMEN_ACCOUNTS || {}, ON = !!(C.apiKey && C.project), E = C.emulator, W = window;
   const AUTH = (E ? `http://${E}:9099/` : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:', TOKEN = (E ? `http://${E}:9099/` : 'https://') + 'securetoken.googleapis.com/v1/token?key=' + C.apiKey;
   const ROOT = `projects/${C.project}/databases/(default)/documents`, DB = (E ? `http://${E}:8080/v1/` : 'https://firestore.googleapis.com/v1/') + ROOT;
-  const MINE = /^(lumengrove|lumenbeta|lumengrove-classic|lumengrove-classic-shaders|lumengrove-old\d{1,2})\.(save(\.[2-5])?|friendbag|look|name|mods|modids|tro|lum|me)$/, SLOT = /^(.*\.save)(\.[2-5])?$/, PART = 600000;
+  const MINE = /^(lumengrove|lumenbeta|lumentry|lumengrove-classic|lumengrove-classic-shaders|lumengrove-old\d{1,2})\.(save(\.[2-5])?|friendbag|look|name|mods|modids|tro|lum|me)$/, SLOT = /^(.*\.save)(\.[2-5])?$/, PART = 600000;
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => localStorage.setItem(k, v), J = (k, d) => { try { return JSON.parse(get(k)) || d; } catch { return d; } };
   const keysHere = () => { const l = []; try { for (let i = 0; i < localStorage.length; i++) if (MINE.test(localStorage.key(i))) l.push(localStorage.key(i)); } catch {} return l; };
   const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };
@@ -62,7 +62,7 @@
       if (!r) { if (L !== null) send.push([k, L]); continue; } if (!theirsNew) { if (mineNew) send.push([k, L]); continue; } if (!opening) { later = true; continue; }
       const R = await pull(k, r); if (L !== null && L !== R && mineNew) { const q = SLOT.exec(k);   // changed in both places: keep both
         if (q && /classic/.test(k) === false) { const free = ['', '.2', '.3', '.4', '.5'].map(s => q[1] + s).find(f => get(f) === null && !ix.k[f] && !send.some(s => s[0] === f)); if (free) { put(free, L); send.push([free, L]); moved.push(+(free.split('.save.')[1] || 1)); } else put('lumenacct.spare.' + k, L); } else if (q) put('lumenacct.spare.' + k, L); }
-      if (L !== R) { put(k, R); changed = true; } note1(k, r, R);
+      if (L !== R) { put(k, R); changed = true; } note1(k, r, R); if (k === 'lumengrove.me' && L && L !== R && typeof HOLD !== 'undefined') try { HOLD.take(JSON.parse(L).hold || {}, true); } catch { }
     }
     put('lumenacct.meta', JSON.stringify(meta)); const old = send.filter(s => /-old\d/.test(s[0])), main = send.filter(s => !old.includes(s)); if (main.length) await push(ix, main); if (old.length) try { await push(main.length ? await index() : ix, old); } catch (e) { if (e.status !== 403) throw e; /* worlds of the old updates need the newest rules; everything else is already safe */ }
     return { changed: changed || moved.length > 0, moved, later };
@@ -73,6 +73,11 @@
   async function outCode() { const o = {}; for (const k of keysHere()) o[k] = get(k); if (!Object.keys(o).length) throw Error('There is nothing saved here yet. Play for a moment first.'); return 'LGWORLDS1:' + await pack(JSON.stringify(o)); }
   async function inCode(s) {
     s = s.trim(); if (!s.startsWith('LGWORLDS1:')) throw Error('That is not a worlds code. It starts with LGWORLDS1.'); let o; try { o = JSON.parse(await unpack(s.slice(10))); } catch { throw Error('The code is not complete. Copy it again.'); } let n = 0, full = 0;
+    if (typeof KEEP !== 'undefined') { const J1 = s => { try { return JSON.parse(s) || {}; } catch { return {}; } }, m = J1(o['lumengrove.me']); if (m.bag) KEEP.pour(m.bag); if (m.keep) KEEP.pour({ inv: Object.fromEntries(Object.keys(m.keep).map(i => [i, 1])) });
+      for (const k in o) { const w = /\.(save(\.\d)?|friendbag)$/.test(k) && !/classic/.test(k) ? J1(o[k]) : null; if (w && w.inv && w.mode !== 'build' && !w.one) { KEEP.pour(w); w.one = 1; o[k] = JSON.stringify(w); } } }
+    if (window.LUMEN_VER === 'tryout') { const p = {}; for (const k in o) { const t = /^(lumengrove|lumenbeta)\.save/.test(k) ? 'lumentry' + k.slice(k.indexOf('.')) : k; if (!(t in p)) p[t] = o[k]; else p[k] = o[k]; } o = p; }
+    else { const p = {}; for (const k in o) { const t = k.replace(/^lumentry\./, 'lumenbeta.'); if (t === k || !(t in o)) p[t] = o[k]; } o = p; }   // worlds from the Tryout go on in the beta
+    if (typeof HOLD !== 'undefined' && get('lumengrove.me') !== null) try { const h = JSON.parse(o['lumengrove.me']).hold; if (h) HOLD.take(h); } catch { }
     for (const [k, v] of Object.entries(o)) { if (!MINE.test(k) || typeof v !== 'string' || v.length > 6e6) continue; try { JSON.parse(v); } catch { continue; } const q = SLOT.exec(k); if (!q) { if (get(k) === null) put(k, v); continue; } let f = k; if (get(k) !== null && get(k) !== v) f = /classic/.test(k) ? null : ['', '.2', '.3', '.4', '.5'].map(x => q[1] + x).find(x => get(x) === null); if (!f) { full++; continue; } put(f, v); n++; }
     return { n, full };
   }
