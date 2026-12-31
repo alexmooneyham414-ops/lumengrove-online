@@ -176,7 +176,7 @@ function worldWorker(BLOCKS, CH, SEA) {
   function townAt(cx, cz) {
     const id = cx + ':' + cz; if (towns.has(id)) return towns.get(id); let out = null; const h1 = s => hash(cx * 7 + 3, 4000 + s, cz * 5 - 2);
     if (ver > 4 && !skip.has(id) && h1(1) < .85) for (let n = 0; n < 6 && !out; n++) {
-      const x = cx * 224 + 34 + (h1(10 + n) * 156 | 0), z = cz * 224 + 34 + (h1(20 + n) * 156 | 0), y = heightAt(x, z), t = h1(2) < .6 ? 0 : h1(2) < .8 ? 1 : 2, bio = biomeAt(x, z), far = t ? 8 : 15; if (y < SEA + 4 || y > 60 || Math.hypot(x - home[0], z - home[1]) < 48 || Math.hypot(x - HOLX, z - HOLZ) < 420 || Math.abs(x + 12000) < 400 || Math.abs(x + 16000) < 400) continue;
+      const x = cx * 224 + 34 + (h1(10 + n) * 156 | 0), z = cz * 224 + 34 + (h1(20 + n) * 156 | 0), y = heightAt(x, z), t = h1(2) < .6 ? 0 : h1(2) < .8 ? 1 : 2, bio = biomeAt(x, z), far = t ? 8 : 15; if (y < SEA + 4 || y > 60 || Math.hypot(x - home[0], z - home[1]) < 48 || Math.hypot(x - HOLX, z - HOLZ) < 420 || Math.hypot(x - 8000, z - 2600) < 220 || Math.abs(x + 12000) < 400 || Math.abs(x + 16000) < 400) continue;
       let ok = true; for (let i = 0; i < 8 && ok; i++) { const a = i * .785, h = heightAt(Math.round(x + Math.cos(a) * far), Math.round(z + Math.sin(a) * far)); if (Math.abs(h - y) > (t ? 4 : 5) || h < SEA + 2) ok = false; } if (!ok) continue;
       const plots = [], m = t === 0 ? 4 + (h1(3) * 3 | 0) : t === 1 ? 2 : 1, a0 = h1(4) * 6.283; for (let i = 0; i < m; i++) { const a = a0 + i / m * 6.283 + (h1(30 + i) - .5) * .3, r = t === 0 ? 14 + h1(40 + i) * 3 : t === 1 ? 7 : 0, px = Math.round(x + Math.cos(a) * r), pz = Math.round(z + Math.sin(a) * r), ex = x - px, ez = z - pz, d = Math.abs(ex) > Math.abs(ez) ? [Math.sign(ex), 0] : [0, Math.sign(ez) || 1]; plots.push({ x: px, z: pz, y: heightAt(px, pz), d }); }
       out = { id, x, z, y, t, f: bio === 2 || bio === 12 || bio === 10 ? 1 : bio === 7 ? 2 : 0, plots, R: t === 0 ? 23 : 13 };
@@ -250,7 +250,16 @@ function worldWorker(BLOCKS, CH, SEA) {
       if (o > 1.12 && r < 88 && hash(X, 5, Z) < .16) set(31, [21, 22, 45][hash(X, 6, Z) * 3 | 0]); }
     const e = edits.get(cx + ',' + cz); if (e) for (const i in e) B[i] = e[i]; return { B, top: 40 };
   }
+  // The Lantern Garden: a small island in the clouds with three more around it. The bridges come with the lights you find
+  function garden(cx, cz) {
+    const B = new Uint8Array(256 * CH), ox = cx * 16, oz = cz * 16; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const X = ox + x - 8000, Z = oz + z - 2600, i = z << 4 | x, set = (y, b) => { B[y << 8 | i] = b; };
+      [[0, 0, 18], [44, 0, 12], [0, 44, 12], [-44, 0, 12]].forEach(([a, b, R], k) => { const d = Math.hypot(X - a, Z - b), e = d + n2(X / 6, Z / 6) * 1.8; if (e > R) return; const deep = Math.ceil((R - e) * .9 + 1.5); for (let y = 40 - deep; y < 40; y++) set(y, y > 37 ? 3 : 4); const ring = k ? d < 3.2 : d < 4.4; set(40, ring ? 28 : [1, 87, 42, 41][k]);
+        if (d < 1.2) { set(41, 30); return; } if (ring) return; const r = hash(X, 7, Z), post = k ? Math.abs(d - 8.5) < .6 && Math.abs(Math.atan2(Z - b, X - a) * 8 / 6.283 % 1) < .09 : Math.abs(d - 13) < .6 && Math.abs(Math.atan2(Z, X) * 12 / 6.283 % 1) < .08; if (post) { set(41, 30); set(42, 14); return; }
+        if (e < R - 1.5 && !(Math.abs(X - a) < 2 || Math.abs(Z - b) < 2)) { if (r < .2) set(41, k === 1 ? 92 : k === 2 ? 44 : 21); else if (r < .3) set(41, [22, 32, 32, 45][k]); else if (r > .985) set(41, 23); } }); }
+    const e = edits.get(cx + ',' + cz); if (e) for (const i in e) B[i] = e[i]; return { B, top: 50 };
+  }
   function gen(cx, cz) {
+    if (Math.abs(cx - 500) < 8 && Math.abs(cz - 162) < 8) return garden(cx, cz);
     if (Math.abs(cx + 1000) < 8 && Math.abs(cz) < 8) return party(cx, cz);
     if (Math.abs(cx + 750) < 7 && cz > -3) return delve(cx, cz);
     if (Math.abs(cx - 500) < 11 && Math.abs(cz - 500) < 11) return hollow(cx, cz);
@@ -493,6 +502,7 @@ function worldWorker(BLOCKS, CH, SEA) {
       if (m.at) put(...m.at); else if (m.w !== undefined) { for (let r = 400; r < 2500 && !p; r += 500) { const t = townsBy(m.x, m.z, r).filter(t => t.t === m.w).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; if (t) { put(t.x + t.R - 3, t.z); } } }
       else for (let i = 0; i < 14000 && !p; i++) { const a = i * 2.4, r = Math.sqrt(i) * 26, x = Math.round(m.x + Math.cos(a) * r), z = Math.round(m.z + Math.sin(a) * r); if (biomeAt(x, z) === m.b && heightAt(x, z) > SEA + 1 && biomeAt(x + 22, z) === m.b && biomeAt(x - 22, z) === m.b && biomeAt(x, z + 22) === m.b && biomeAt(x, z - 22) === m.b) put(x, z); }
       postMessage({ t: 'found', p });
+    } else if (m.t === 'lan') { const q = m.l.find(([x, z]) => biomeAt(x | 0, z | 0) === m.b && heightAt(x | 0, z | 0) > SEA + 1); postMessage({ t: 'lan', b: m.b, p: q || null });
     } else if (m.t === 'towns') { postMessage({ t: 'towns', v: townsBy(m.x, m.z, 420) });
     } else if (m.t === 'view') {
       view = m; list = [];

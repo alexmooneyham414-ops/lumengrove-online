@@ -18,7 +18,7 @@ function flank(m, D, d) {
 }
 // ---------- who comes, when, and how often ----------
 // Always out of sight first: at least 24 steps away. A few at a time, and long quiet stretches in between.
-const DAYK = bio => roll([['bram', 3], ['kite', 2.2], ['clod', bio === 2 || bio === 5 || bio === 10 ? 3 : 1.6]]), RATE = { night: [0, 34, 21, 12], cave: [0, 38, 27, 16], day: [0, 80, 48, 28] }, MANY = { night: [0, 2, 4, 6], cave: [0, 1, 2, 3], day: [0, 1, 2, 3] };
+const DAYK = bio => roll([['bram', 3], ['kite', 2.2], ['pinch', bio === 2 || bio === 9 || bio === 12 ? 3 : 1.4], ['clod', bio === 2 || bio === 5 || bio === 10 ? 3 : 1.6]]), RATE = { night: [0, 34, 21, 12], cave: [0, 38, 27, 16], day: [0, 80, 48, 28] }, MANY = { night: [0, 2, 4, 6], cave: [0, 1, 2, 3], day: [0, 1, 2, 3] };
 function foeWant(night, here, cave) {
   if (S.mode !== 'wander' || !opt.foes || foeT > 0) return null; const n = foes().length; if (cave) return Math.max(here[1], here[2], here[3]) <= .22 && n < MANY.cave[opt.foes] ? 'cave' : night > .6 && n < MANY.night[opt.foes] ? 'night' : null;
   return night > .6 ? n < MANY.night[opt.foes] ? 'night' : null : night < .2 && here[0] > .5 && n < MANY.day[opt.foes] && ((S.kills || 0) > 0 || S.time > 1) && WXS.k !== 'storm' ? 'day' : null;

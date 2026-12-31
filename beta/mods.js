@@ -111,13 +111,13 @@ function cleanMod(o) {
   return { id: /^[a-z0-9-]{2,24}$/.test(o.id) ? o.id : 'm' + rnd() + rnd(), n: words(o.n, 30, 'My mod'), by: words(o.by, 20, 'Player'), about: words(o.about, 140, ''), ...(o.snd ? { snd: cleanSnd(o.snd) || undefined } : {}), items, rules, on: o.on === false ? false : true, own: o.own === true };
 }
 const RULE_SND = [];
-let MODS = (store.get('lumengrove.mods') || []).flatMap(m => { try { return [cleanMod(m)]; } catch { return []; } }).slice(0, 30), modIds = store.get('lumengrove.modids') || {};
-for (const k in modIds) if (!(Number.isInteger(modIds[k]) && modIds[k] >= 200 && modIds[k] < 3000)) delete modIds[k];
-const RECIPES0 = RECIPES.length, saveMods = () => { if (!store.set('lumengrove.mods', MODS)) say('This browser is out of space, so your mods could not be saved.'); store.set('lumengrove.modids', modIds); };
+let MODS = (store.get('lumengrove.mods') || []).flatMap(m => { try { return [cleanMod(m)]; } catch { return []; } }).slice(0, 30), modIds = store.get('lumengrove.modids2') || Object.fromEntries(Object.entries(store.get('lumengrove.modids') || {}).map(([k, v]) => [k, v + 100]));
+for (const k in modIds) if (!(Number.isInteger(modIds[k]) && modIds[k] >= MOD0 && modIds[k] < 3100)) delete modIds[k];
+const RECIPES0 = RECIPES.length, saveMods = () => { if (!store.set('lumengrove.mods', MODS)) say('This browser is out of space, so your mods could not be saved.'); store.set('lumengrove.modids2', modIds); };
 // in a friend's world their mods count for everyone, and the world rules are theirs alone
 const liveMods = () => { const r = guest() && NET.mods; return r ? [...r, ...MODS.filter(m => !r.some(q => q.id === m.id)).map(m => ({ ...m, rules: {} }))] : MODS; };
 function useMods() {
-  const MODS = liveMods(); RECIPES.length = RECIPES0; RULE_SND.length = 0; for (const k in RULE) RULE[k] = 1; RULE.morph = 0; let top = Math.max(199, ...Object.values(modIds));
+  const MODS = liveMods(); RECIPES.length = RECIPES0; RULE_SND.length = 0; for (const k in RULE) RULE[k] = 1; RULE.morph = 0; let top = Math.max(MOD0 - 1, ...Object.values(modIds));
   for (const m of MODS) for (const i of m.items) { const k = m.id + '/' + i.id; if (!modIds[k]) modIds[k] = ++top; }
   // ids stay the same for ever, so a mod that is switched off never loses the things you made with it
   for (let i = BLOCKS.length; i <= top; i++) BLOCKS[i] = null; for (let i = MOD0; i < BLOCKS.length; i++) { BLOCKS[i] = { n: 'Item from a mod that is off', k: 8, mat: 1, mod: 1, gone: 1, d: 'Turn its mod back on to use it.', hard: 1 }; icons[i] = icons[40]; }

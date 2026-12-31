@@ -20,7 +20,7 @@ WXS.draw = () => {
 };
 function stepWx() {
   if (WX.k && now > WX.end) WX.k = ''; if (WXE.k && Date.now() > WXE.end) WXE.k = '';
-  if (!guest() && opt.wx && !WX.k && !TUT && playing && (wxNext -= dt) < 0) { wxNext = 420 + Math.random() * 480; const b = (chunkAt(Math.floor(P.pos[0]), Math.floor(P.pos[2])) || {}).bio; startWx(env.night > .5 && Math.random() < .35 ? 'stars' : b === 4 ? 'snow' : Math.random() < .3 ? 'storm' : 'rain', 70 + Math.random() * 60); }
+  if (!guest() && opt.wx && !WX.k && !TUT && playing && (wxNext -= dt) < 0) { wxNext = 420 + Math.random() * 480; const b = (chunkAt(Math.floor(P.pos[0]), Math.floor(P.pos[2])) || {}).bio; const st = Math.random() < .4; startWx(env.night > .5 && Math.random() < .35 ? 'stars' : b === 4 ? 'snow' : st ? 'storm' : 'rain', (st ? 120 : 70) + Math.random() * 60); }
   const k = WXE.k || WX.k; WXS.k = k; WXS.g = k === 'float' ? .32 : 1; WXS.r = k === 'fast' ? 1.9 : 1; WXS.j = k === 'fast' ? 1.35 : 1; WXS.on += ((k ? 1 : 0) - WXS.on) * Math.min(1, dt * 1.2); if (k) WXS.last = k; WXS.flash = Math.max(0, WXS.flash - dt * 5);
    if (!playing) return;
   if (k === 'storm' && (boltT -= dt) < 0) { boltT = 2.5 + Math.random() * 6; const a = Math.random() * 6.283, r = 12 + Math.random() * 26; strikeAt(P.pos[0] + Math.cos(a) * r, P.pos[2] + Math.sin(a) * r, 14); }
@@ -49,7 +49,7 @@ let achQ = [], achT = 0, achS = 0; function stepAch() {
 }
 
 // ---------- hunting, food and boosts ----------
-const HUNT = { tumble: [169, 1], stag: [169, 3], jelly: [171, 2], moss: [172, 2], glim: [40, 1], shard: [57, 1], veil: [171, 1], walker: [7, 4], whale: [40, 12] };
+const HUNT = { tumble: [169, 1], stag: [169, 3], jelly: [171, 2], moss: [172, 2], glim: [40, 1], shard: [57, 1], veil: [171, 1], walker: [7, 4], whale: [40, 12], fin: [171, 2], zap: [40, 2], dandel: [23, 1], snail: [27, 2] };
 function huntDrop(m, by) { const [id, n] = HUNT[m.k] || [169, 1]; if (S.mode !== 'wander') return; if (by) { if (by.dev) NET.order(['drop', by.dev, id, n]); return; } gain(id, n); toast(`+${n} ${BLOCKS[id].n}`, 2); dirtySave = true; }
 // a tool or a bare hand can hit a creature that is right in front of you
 let punchT = 0; function punch() { const f = forward(); let b = null, bs = .82; for (const m of prey()) { const d = sub(mid(m), eyeP), l = len(d); if (l > 3.4 + wide(m) || target && target.d < l - wide(m) - .3) continue; const c = dot(d, f) / (l || 1); if (c > bs - wide(m) / Math.max(l, 1) * .35) { b = m; bs = c; } } if (!b) return false; if (now < punchT) return true; punchT = now + .42; P.swing = 1; P.acts = (P.acts || 0) + 1; const h = inHand() || {}; lastW = null; sound('swish'); hit(b, h.dmg || 1.5, f, 5); return true; }
@@ -87,6 +87,7 @@ function doCmd(a, host) {
   if (t === 'parts') { const n = clamp(+x | 0, 0, 500); EMB.parts(n); toast(`A gift for everyone: ${n} racing parts`, 5); sound('make'); }
   if (t === 'item') { const id = +x | 0, n = clamp(+y | 0, 1, 64); if (GIFTS.some(g => g[0] === id) && S.mode === 'wander') { gain(id, n); toast(`A gift for everyone: ${n} ${BLOCKS[id].n}`, 5); sound('make'); } }
   if (t === 'drop' && x === DEV && BLOCKS[+y | 0] && BLOCKS[+y | 0].eat && S.mode === 'wander') { gain(+y | 0, clamp(+z | 0, 1, 4)); toast(`+${clamp(+z | 0, 1, 4)} ${BLOCKS[+y | 0].n}`, 2); }
+  if (t === 'sq' && !host && guest()) SQ.told(x, y, z);
   if (t === 'tale' && !host && guest()) taleFor(x, +y);
   if (t === 'to' && x === DEV) { const p = [+y, +z, +a[4]]; if (p.every(Number.isFinite) && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4) { if (P.ride) mount(0); P.hook = null; P.pos = [p[0], clamp(p[1], 1, CH + 40) + .2, p[2]]; P.vel = [0, 0, 0]; P.inv = 3; TRIP.fix = 1; sound('zap'); toast(host ? 'The owner moved you' : 'The host moved you', 3); } }
   if (t === 'race' && guest()) EMB.join(String(x || '')); if (t === 'heal') { S.glow = 100; toast('Your light is full again', 3); } if (t === 'here') { const p = [+x, +y, +z]; if (p.every(Number.isFinite) && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4) { if (P.ride) P.ride = 0; P.pos = [p[0] + Math.random() * 3 - 1.5, clamp(p[1], 1, CH + 40) + .3, p[2] + Math.random() * 3 - 1.5]; P.vel = [0, 0, 0]; P.inv = 2; toast('You were brought here', 3); } }

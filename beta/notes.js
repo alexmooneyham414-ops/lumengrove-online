@@ -37,7 +37,18 @@ const NOTES = [
     ['Night packs', 'Some nights a small boss leads a group. Press F4: the leader is red on the map. They do not see you until you come close.'],
     ['Dash', 'Press R to jump out of the way when a foe winds up.'],
     ['Bosses', 'A boss drops a core. Collect the cores to make stronger gear and reach harder fights.'],
+    ['Make it stronger', 'Press K, then Upgrades. Any weapon, tool or armour can go up 10 steps, even your first one. It stays that way in every world.'],
+    ['The Stolen Lamp', 'A seventh story. Press K, open Stories, and chase a storm on foot, by car and by boat.'],
+    ['Two newer bosses', 'Make a Sunken bell rope to call the Drowned Bell, or an Evening thread for Mother Loom. Their cores break into storm pearls.'],
     ['Too busy on screen?', 'Settings, Screen, Fighting effects turns the sparks and flashes down.']]],
+  ['Storms and lanterns', [
+    ['Chase a storm', 'Some creatures only come with thunder. Stay near a Stormfin for five seconds, or run after a Zapling until it is tired and touch it.'],
+    ['Storm pearls', 'Storm creatures share them. High upgrades need them.'],
+    ['Call a storm', 'Make a Storm whistle and blow it. In a friend\'s world only the host can.'],
+    ['Lost lanterns', 'Every land hides small lanterns with sparks rising from them. Walk up to one to light that land.'],
+    ['Find one', 'Press K, then Lights, and press a land. A gold light shows the way.'],
+    ['The Lantern Garden', 'It opens at 3 lands. More bridges and better gifts come at 6, 9 and 13.'],
+    ['Train your pet', 'Press K, then Pet. It can learn a stronger bite, a kind heart and quick paws.']]],
   ['Lumens and the shop', [
     ['Earn them', 'Achievements, bosses and hard goals pay lumens. They are meant to be rare.'],
     ['Open the shop', 'Press U while you play, or Shop in the menu.'],
@@ -59,18 +70,25 @@ const NOTES = [
     ['Host', 'Open Sandbox. Under Play together, type your name and press Host. Then send the code or the link.'],
     ['Join', 'Open Sandbox, type the code and press Join. Up to six can play.']]],
   ['Racing', [
-    ['Pick a place', 'In the garage press Place. There is an off-road canyon, an asphalt coast road and two boat races.'],
+    ['Pick a place', 'In the garage press Place. There are four for cars, on dirt, asphalt and sand, and four for boats, from a calm lagoon to the open sea.'],
     ['Boats', 'Pick a water place and your boat comes out by itself. Same keys as a car. Boats need longer to slow down, so let go early.'],
     ['Drive', 'W is gas, S is brake, A and D steer, Space is the handbrake.'],
     ['Cameras', 'Press C to change the view. There are six.'],
     ['Stuck?', 'Press R and you are put back on the road.'],
     ['Follow the arrows', 'Green means go, yellow means ease off, red means brake. Turn them off in Settings under Guide line.'],
     ['Barriers', 'They are solid. Slide along them and you only lose speed. A very hard hit can cost a part.'],
+    ["Today's race", 'A new track every day, with its own weather. It is the same for everybody. Pick it at the top of Place and try as often as you like.'],
+    ['Ghost', 'Your best lap drives along as a see-through car. The number under the lap time shows if you are in front of it (−) or behind (+). Switch it off in Settings.'],
+    ['Upgrades and settings', 'Every upgrade has a setting under it. Upgrading moves it up by itself and lets you set it higher. If you go too high, it stops and tells you what to upgrade. Save a setup to use it again on any car or boat.'],
+    ['Your rivals', 'In Rivals, press a name to choose their car, how good they are, upgrades, driving style and colour. Save the whole group for later.'],
+    ['Leaderboards', 'Your ten best laps and races for every place, today\'s race, and the story. Open them from the menu or under Times in the garage.'],
+    ['Comebacks', 'Fall far behind and still beat someone, and it goes on the Comebacks board. The further back you were, the higher it ranks. Being slow does not matter.'],
+    ['FPS counter', 'The small number in the corner is in every mode. Switch it off in Settings, in the garage settings or in the Sandbox menu.'],
     ['Lantern boost', 'Cars only. Slide through bends or follow close behind someone to fill the bar, then hold Shift.'],
     ['Weather', 'Rain, thunderstorms and snow can roll in during a race. Brake earlier. Snow gets deeper the longer it falls.'],
     ['Waves and currents', 'Boats only. Ride down the front of a big wave, or steer into the glowing water, to go faster.'],
     ['Get faster', 'Finish races to earn parts. Spend them on the engine, tyres, springs and more.'],
-    ['Rivals', 'In the garage press Race. Choose how many, how good, and how big they are.']]],
+    ['How many rivals', 'In the garage press Rivals. Choose how many, how good, and how big they are.']]],
   ['Map', [
     ['Open the map', 'Press F4 or N, or click the small map in the corner. Tab closes it.'],
     ['Move it', 'Drag it. Roll the mouse wheel, or pinch, to zoom.'],
@@ -94,6 +112,7 @@ $('noteAgain').onclick = () => { noteSeen.clear(); noteKeep(); panel('notes', fa
 // ---------- the tour: a note beside each menu button ----------
 let tourN = -1; const stops = NOTES[0][1];
 function tour(i) {
+  if (i === 0 && !document.querySelector('#menu .links').classList.contains('open')) $('moreB').click();
   document.querySelectorAll('.toured').forEach(e => e.classList.remove('toured')); while (i < stops.length && (!$(stops[i][2]) || $(stops[i][2]).hidden || !$(stops[i][2]).offsetWidth)) i++;
   if (i >= stops.length || $('menu').hidden) { tourN = -1; $('tour').hidden = true; noteSeen.add('menu'); return noteKeep(); }
   tourN = i; const [h, t, id] = stops[i], b = $(id), box = $('tour'); b.classList.add('toured'); b.scrollIntoView({ block: 'nearest' }); $('tourH').textContent = h; $('tourP').textContent = t; $('tourC').textContent = `${i + 1} of ${stops.length}`; $('tourN').textContent = i === stops.length - 1 ? 'Done' : 'Next'; box.hidden = false;

@@ -179,7 +179,7 @@ void main(){vec2 gx=dFdx(vUV.xy)*.7,gy=dFdy(vUV.xy)*.7;vec3 cu=crisp(vUV);vec4 t
   al=mix(al,mix(vec3(lum),al,.86),near)*mix(1.,mix(.8,1.13,a1)*mix(.88,1.09,h),near)*mix(vec3(1),mix(vec3(1.05,.98,.9),vec3(.92,.98,1.07),vn(vO.zy*4.+3.)),near*.8);wet=mix(.6,mix(.38,.74,hide)*mix(.85,1.15,h),near);seam=mix(1.,.74+.26*smoothstep(-.9,.35,G0.y),near);}
 #endif
   
-  if(vC.a<0.){float e=pow(1.-abs(dot(N,normalize(-vP))),2.);if(h21(floor(gl_FragCoord.xy))>.55+e*.5+.35*sin(vP.y*6.+uTime*4.))discard;o=vec4(vec3(.004,.002,.012)+vec3(.16,.07,.34)*e,1);return;}
+  if(vC.a<0.){float e=pow(1.-abs(dot(N,normalize(-vP))),2.),f=sin(vO.y*7.+vO.x*3.+uTime*1.6)*.5+.5;o=vec4(fog(shade(vec3(.028,.018,.05)+vec3(.03,.012,.06)*f,N,G0,vP,vL.x,vL.yzw,1.,.8,0.,0.)+vec3(.13,.06,.27)*e,vP),1);return;}
   o=vec4(fog(shade(al,N,G0,vP,vL.x,vL.yzw,seam,wet,g*.42,0.)+al*pow(1.-abs(dot(N,V)),3.)*(vL.x*.32+.03)*(.35+max(uSun.y,0.))*step(g,.05),vP),1);}`],
  bodyDepth: Q => [HEAD(Q) + IVS + `void main(){vec3 z=max(vec3(length(vec3(m0.x,m1.x,m2.x)),length(vec3(m0.y,m1.y,m2.y)),length(vec3(m0.z,m1.z,m2.z))),vec3(1e-4)),p0,n0;grow(p0,n0,z);vec4 q=vec4(p0,1);gl_Position=uVP*vec4(vec3(dot(m0,q),dot(m1,q),dot(m2,q))+uOff,1);}`, HEAD(Q) + `void main(){}`],
  line: Q => [HEAD(Q) + `uniform mat4 uVP;uniform vec3 uOff;void main(){int i=gl_VertexID,e=i/2,a=e/4,k=e&3;vec3 p;float s=float(i&1);vec2 q=vec2(k&1,k>>1);p=a==0?vec3(s,q):a==1?vec3(q.x,s,q.y):vec3(q,s);gl_Position=uVP*vec4((p-.5)*1.004+.5+uOff,1);}`, HEAD(Q) + `out vec4 o;uniform vec3 uCol;void main(){o=vec4(uCol,1);}`],

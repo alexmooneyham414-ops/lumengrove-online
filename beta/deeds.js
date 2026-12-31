@@ -1,0 +1,95 @@
+// Three things to do in every world: make anything you own stronger, chase thunderstorms, and look for the lost lanterns.
+// What you upgrade and the lands you have lit belong to you, not to a world, so they come along everywhere.
+
+// ---------- upgrades: every weapon, tool and piece of armour, ten steps each ----------
+const FORGE = (() => {
+  const TOP = 10, lv = ME1.all().forge || {}, id0 = b => b.fid ??= BLOCKS.indexOf(b), key1 = id => { if (id < MOD0) return id; for (const k in modIds) if (modIds[k] === id) return k; return ''; };
+  const of = b => b ? lv[key1(id0(b))] || 0 : 0, good = id => { const b = BLOCKS[id]; return !!b && !b.gone && !b.ride && !b.mat && (b.w || b.dmg || b.pick || b.axe || b.wear !== undefined); };
+  const GL = [3, 5, 8, 12, 16, 22, 28, 36, 45, 60], price = l => ({ 40: GL[l], ...(l > 2 && l < 6 ? { 56: l - 1 } : {}), ...(l > 4 ? { [PEARL]: l > 7 ? l - 6 : 1 } : {}) });
+  const cost = p => Object.entries(p).map(([i, n]) => `${n} ${BLOCKS[i].n}`).join(', '), able = p => Object.entries(p).every(([i, n]) => (S.inv[i] || 0) >= n), pays = p => { for (const i in p) spend(+i, p[i]); };
+  const gives = (b, l) => b.wear !== undefined ? `${(l * 1.2).toFixed(1)}% less harm` : [b.w || b.dmg ? `${l * 10}% harder` : '', b.w ? `${l * 3}% quicker` : '', b.pick || b.axe ? `digs ${l * 8}% faster` : ''].filter(Boolean).join(', ');
+  function up(id) { const b = BLOCKS[id], l = of(b), p = price(l); if (!good(id) || !has(id) || l >= TOP || !able(p)) return false; pays(p); lv[key1(id)] = l + 1; ME1.set('forge', lv); S.forged = (S.forged || 0) + 1; dirtySave = true; sound('make'); if (l + 1 === TOP) moment(`${b.n} is finished`, 'It cannot get any better than this.', '#9fe6ff'); return true; }
+  let said = '';
+  function page(B) {
+    B.className = 'up'; const ids = Object.keys(S.inv).map(Number).filter(i => S.inv[i] > 0 && good(i)).sort((a, b) => S.bar.includes(b) - S.bar.includes(a) || of(BLOCKS[b]) - of(BLOCKS[a]) || b - a); $('sagaSay').textContent = said || `Press something to make it stronger. You have ${S.inv[40] || 0} glimmer and ${S.inv[PEARL] || 0} storm pearls.`; said = '';
+    if (!ids.length) return B.replaceChildren(el('p', '', 'Make a weapon or a tool first, then come back here.'));
+    B.replaceChildren(...ids.map(id => { const b = BLOCKS[id], l = of(b), p = l < TOP && price(l), ok = p && able(p), c = el('button', 'power upc' + (l ? ' got' : ''), null, pic(id), el('strong', '', b.n), el('span', '', l ? gives(b, l) : 'Not upgraded yet'), el('u'), el('i', '', p ? `${l + 1} of ${TOP}: ${cost(p)}` : 'Finished')); c.querySelector('u').style.setProperty('--v', l * 10 + '%'); c.disabled = !ok; c.onclick = () => { if (up(id)) said = `${b.n} is now ${gives(b, l + 1)}. ${S.inv[40] || 0} glimmer left.`; drawSaga(); }; return c; }));
+  }
+  // your pet can be trained too
+  const PU = [['bite', 'Stronger bite', '12% harder for each step.'], ['care', 'Kind heart', 'Gives you light while you are low.'], ['pace', 'Quick paws', '8% more bites for each step.']];
+  const pet = () => PU.map(([k, n, d]) => { const l = petUp(k), p = l < TOP && { 23: 1 + (l >> 1), 40: 3 + l * 4, ...(l > 6 ? { [PEARL]: 1 } : {}) }, b = el('button', 'power' + (l ? ' got' : ''), null, el('strong', '', n), el('span', '', d), el('i', '', p ? `${l} of ${TOP}: ${cost(p)}` : 'Finished')); b.disabled = !p || !able(p); b.onclick = () => { if (!S.pet || !able(p)) return; pays(p); (S.pet.up ||= {})[k] = l + 1; dirtySave = true; sound('make'); drawSaga(); }; return b; });
+  return { TOP, lv, of, up, price, page, pet, good, hit: b => 1 + of(b) * .1, quick: b => 1 + of(b) * .03, dig: b => 1 + of(b) * .08, guard: () => 1 - S.worn.reduce((a, id) => a + (id && has(id) ? of(BLOCKS[id]) : 0), 0) * .012 };
+})();
+
+// ---------- storm chaser: creatures that only thunder brings ----------
+const STORM = (() => {
+  let T = 4, near = {}, told = false; const ok = () => S && spawn && !TUT && !inHollow(P.pos) && !inGarden(P.pos) && !inDelve(P.pos) && !inParty(P.pos);
+  const give = (m, t) => { m.gave = 1; S.storm ||= {}; const first = !S.storm[m.k]; S.storm[m.k] = (S.storm[m.k] || 0) + 1; dirtySave = true; const p = m.k === 'zap' ? 1 : 2; puff(mid(m), MOBS[m.k].lc, 2, 30); if (S.mode === 'wander') { gain(PEARL, p); addXp(20); } sound('zap'); sound('make'); if (first) moment(MOBS[m.k].n, `${t} +${p} storm pearl${p > 1 ? 's' : ''}`, '#9fe6ff'); else toast(`${t} +${p} storm pearl${p > 1 ? 's' : ''}`, 3); };
+  function blow(id) { if (WXS.k === 'storm') return toast('It is storming already', 1.6); if (!ok()) return toast('Nothing answers in here', 1.6); if (guest()) return toast('Only the host can call a storm here', 2); spend(id); startWx('storm', 170); sound('chirp'); sound('slam'); }
+  function born() {
+    const C = NET ? NET.someone() : P, n = k => mobs.filter(m => m.k === k && !m.dead).length; if (inHollow(C.pos) || inGarden(C.pos) || inDelve(C.pos) || inParty(C.pos) || lightAt(C.pos[0], C.pos[1] + 1.6, C.pos[2])[0] < .3) return;
+    const calm1 = S.mode === 'build' || !opt.foes, k = roll([['fin', n('fin') ? 0 : 2], ['zap', n('zap') < 2 ? 2.4 : 0], ['rumble', calm1 || mobs.some(m => MOBS[m.k].boss || MOBS[m.k].mini) ? 0 : .45], ['', 2]]); if (!k) return;
+    for (let i = 0; i < 6; i++) { const a = Math.random() * 6.283, r = 16 + Math.random() * 12, x = C.pos[0] + Math.cos(a) * r, z = C.pos[2] + Math.sin(a) * r, y = chunkAt(Math.floor(x), Math.floor(z)) ? groundY(x, C.pos[1] + 4, z) : null; if (y === null || block(Math.floor(x), y, Math.floor(z)) === 12 || lightAt(x, y, z)[0] < .6) continue; strikeAt(x, z, 0); summon(k, x, y, z, k === 'rumble' ? { tough: true } : {}); if (k === 'rumble') toast('Something is drumming along with the thunder. A Rumbler!', 5); return; }
+  }
+  function step() {
+    if (!ok()) return; const on = WXS.k === 'storm'; if (on && !told && playing) { told = true; if ((S.stormN = (S.stormN || 0) + 1) < 4) setTimeout(() => toast('Storm creatures are about. Stay close to a Stormfin, or catch a Zapling!', 6), 4500); } if (!on) told = false;
+    if (!guest()) { if (on && playing && (T -= dt) < 0) { T = 7; born(); } if (!on) for (const m of mobs) if (m.k === 'fin' || m.k === 'zap') { m.late = (m.late || 0) + dt; if (m.late > 25) { m.dead = true; puff(mid(m), MOBS[m.k].lc, 1.6, 20); } } }
+    if (!playing) return; const seen = near; near = {};
+    for (const m of mobs) { if (m.dead || m.gave || m.k !== 'fin' && m.k !== 'zap') continue; const d = Math.hypot(m.p[0] - P.pos[0], m.p[2] - P.pos[2]), h = Math.abs(m.p[1] - P.pos[1]); if (m.k === 'zap') { if (d < 1.35 && h < 2) give(m, 'Caught! It leaves a spark behind.'); continue; }
+      if (d < 5.5 && h < 6 && !(m.scared > 0)) { const t = near[m.id] = (seen[m.id] || 0) + dt; if (Math.random() < dt * 16) sparks.push({ p: [m.p[0], m.p[1] + 2.8, m.p[2]], v: [(P.pos[0] - m.p[0]) * 1.2, -1.4, (P.pos[2] - m.p[2]) * 1.2], s: .07, l: .8, c: [.6, .9, 1], g: 2, L: [1, 0, 0, 0] }); if (t > 5) give(m, 'The Stormfin trusts you.'); } }
+  }
+  // where they want to go. A Stormfin circles and stays for calm people, a Zapling runs away but gets tired
+  function want(m, d, dx, dz) {
+    if (m.k === 'fin') { if (m.scared > 0) return null; const a = m.t * .28 + m.hue * 6; return d < 7 ? [Math.sin(a) * .5, Math.cos(a) * .5] : [Math.sin(a) * 1.6, Math.cos(a) * 1.6]; }
+    m.tire = clamp((m.tire || 0) + (d < 9 ? dt : -dt * .6), 0, 7); if (d > 9) return null; const s = m.tire > 5 ? 2.2 : 5.4, a = Math.sin(m.t * 2.3 + m.hue * 8) * .9, c = Math.cos(a), q = Math.sin(a), x = -dx / (d || 1), z = -dz / (d || 1); return [(x * c - z * q) * s, (z * c + x * q) * s];
+  }
+  return { step, blow, want, born };
+})();
+
+// ---------- the lost lanterns, and the garden they open ----------
+const GAR = { x: 8000.5, z: 2600.5 }, inGarden = p => Math.abs(p[0] - GAR.x) < 118 && Math.abs(p[2] - GAR.z) < 118;
+const LANT = (() => {
+  const LANDS = ['Coral forest', 'Flame grove', 'Dunes', 'Bell glade', 'Breeze meadow', 'Amber prairie', 'Rose plains', 'Frostfell', 'Crystal barrens', 'Lantern fen', 'Cinder wastes', 'Giant bloom', 'Painted canyon'], CELL = 128;
+  const STEPS = [[3, 'The garden opens', [0, 0], '3 storm pearls and 15 glimmer', () => { gain(PEARL, 3); gain(40, 15); }], [6, 'The bell bridge', [44, 0], '5 storm pearls and 2 Duskhearts', () => { gain(PEARL, 5); gain(58, 2); }], [9, 'The rose bridge', [0, 44], '8 storm pearls and 40 lumens', () => { gain(PEARL, 8); pay(40, true); }], [13, 'The last bridge', [-44, 0], 'the Lamplighter', () => { gain(LAMPER); gain(PEARL, 10); }]], LAMPER = BLOCKS.findIndex(b => b && b.dawn === 'lan');
+  const me = Object.assign({ l: {}, g: {} }, ME1.all().lan), keep1 = () => ME1.set('lan', me), count = () => Object.keys(me.l).length, L = { way: null, me, list: [], LANDS, STEPS }; let cell = '', chimeT = 0, built = '', outT = 0, falls = 0;
+  const at1 = (cx, cz) => { if (oddHash(cx, cz, 21) > .8) return null; const x = cx * CELL + 12 + Math.floor(oddHash(cx, cz, 22) * 104) + .5, z = cz * CELL + 12 + Math.floor(oddHash(cx, cz, 23) * 104) + .5; return Math.hypot(x - spawn[0], z - spawn[2]) < 26 ? null : { id: cx + ',' + cz, x, z }; };
+  const out = () => S && spawn && !TUT && !inHollow(P.pos) && !inGarden(P.pos) && !inDelve(P.pos) && !inParty(P.pos), yOf = o => { if (o.y !== undefined) return o.y; const c = chunkAt(Math.floor(o.x), Math.floor(o.z)); if (!c || !c.B) return null; let y = CH - 2; const X = Math.floor(o.x), Z = Math.floor(o.z), hard = b => b && b !== 12 && BLOCKS[b].k !== 2 && !/leaves|petal|cap|bloom|log|frond/i.test(BLOCKS[b].n); while (y > 1 && !hard(block(X, y, Z)) && block(X, y, Z) !== 12) y--; return o.y = y + 1; };
+  const next = () => STEPS.find(s => count() < s[0]), theWay = o => { const f = forward(), x = o[0] - P.pos[0], z = o[1] - P.pos[2], a = Math.atan2(f[0] * z - f[2] * x, f[0] * x + f[2] * z) * 57.3; return `${Math.round(Math.hypot(x, z))} blocks ${Math.abs(a) < 40 ? 'ahead of you' : Math.abs(a) > 140 ? 'behind you' : a > 0 ? 'to your right' : 'to your left'}`; };
+  function find(o) {
+    const c = chunkAt(Math.floor(o.x), Math.floor(o.z)), b = L.way && Math.hypot(L.way[0] - o.x, L.way[1] - o.z) < 1 ? L.way[2] : c ? c.bio : 0, first = !me.l[b]; (S.lan ||= {})[o.id] = 1; dirtySave = true; if (L.way && (first && L.way[2] === b || Math.hypot(L.way[0] - o.x, L.way[1] - o.z) < 1)) L.way = null; const p = [o.x, o.y + 1, o.z]; puff(p, [1, .8, .4], 3, 40); sound('make'); S.glow = 100; if (S.mode === 'wander') { gain(40, first ? 6 : 2); addXp(first ? 40 : 10); }
+    if (!first) return toast(`A lost lantern! ${LANDS[b]} was already lit. +2 glimmer`, 3); me.l[b] = 1; keep1(); const n = count(), s = STEPS.find(s => s[0] === n), q = next(); moment(`${LANDS[b]} is lit`, s ? `${s[1]}! Press K, then Lights.` : q ? `${n} of 13 lands. ${q[0] - n} more until something opens.` : '', '#ffd98a');
+  }
+  function go() {
+    if (!S || TUT) return; if (guest()) return toast('Only the host can open the garden. Everybody goes together.', 3); const away = inGarden(P.pos), to = away ? (S.gback && !inGarden(S.gback) ? [...S.gback] : [...spawn]) : [GAR.x, 41.1, GAR.z + 8]; if (!away) S.gback = inHollow(P.pos) || inDelve(P.pos) ? [...spawn] : [...P.pos]; if (P.ride) mount(0); mobs = mobs.filter(m => !LIFE[m.k] || waits(m)); bolts = []; built = ''; P.pos = to; P.vel = [0, 0, 0]; P.inv = 2; outT = 0; if (!away) { P.yaw = 0; P.pitch = 0; }
+    if (NET) NET.order(['here', ...to.map(v => v.toFixed(1))]); sound('make'); dirtySave = true; toast(away ? 'Home again' : 'The Lantern Garden. Stand on the pale stones to take what waits there.', away ? 2 : 6);
+  }
+  function bridges() { const n = count(), k = n + ':' + S.seed; if (built === k || guest() || ![[7984, 2600], [8018, 2600], [8000, 2618], [7982, 2600]].every(q => chunkAt(...q))) return; built = k; const l = [], X = 8000, Z = 2600; STEPS.slice(1).forEach(([need, , [a, b]]) => { if (n < need) return; const u = Math.sign(a), v = Math.sign(b); for (let i = 15; i < 36; i++) for (let w = -1; w < 2; w++) { const x = X + u * i + (v ? w : 0), z = Z + v * i + (u ? w : 0); if (!block(x, 40, z)) l.push([x, 40, z, w ? 28 : 11]); } }); if (l.length) setBlocks(l); }
+  function garden() {
+    if (P.pos[1] < 18) { P.pos = [GAR.x, 41.1, GAR.z + 8]; P.vel = [0, 0, 0]; P.fell = true; P.inv = 2; if (!falls++) toast('The garden catches you', 2); } bridges(); if (P.ground) S.glow = Math.min(100, S.glow + dt * 6);
+    STEPS.forEach(([n, , [a, b], what, f], i) => { if (me.g[i] || count() < n || Math.hypot(P.pos[0] - GAR.x - a, P.pos[2] - GAR.z - b) > 3 || Math.abs(P.pos[1] - 41) > 3) return; if (S.mode !== 'wander') return; me.g[i] = 1; keep1(); f(); dirtySave = true; moment(i === 3 ? 'Every land is lit' : 'A gift from the garden', `You found ${what}.`, '#ffd98a'); puff([GAR.x + a, 42.5, GAR.z + b], [1, .85, .5], 3, 40); });
+  }
+  L.step = () => {
+    if (!S || !spawn || TUT) { L.list = []; return; } if (inGarden(P.pos)) { L.list = []; L.way = null; if (playing) garden(); return; } if (!out()) { L.list = []; return; }
+    const cx = Math.floor(P.pos[0] / CELL), cz = Math.floor(P.pos[2] / CELL), k = cx + ',' + cz + ',' + S.seed; if (k !== cell) { cell = k; L.list = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const o = at1(cx + a, cz + b); if (o) L.list.push(o); } } else if (!L.list.length) cell = '';
+    if (!playing) return; chimeT -= dt; for (const o of L.list) { o.d = Math.hypot(o.x - P.pos[0], o.z - P.pos[2]); if ((S.lan || {})[o.id] || o.d > 60) continue; const y = yOf(o); if (y === null) continue; if (o.d < 2 && Math.abs(P.pos[1] - y) < 4) { find(o); continue; } if (Math.random() < dt * 5) sparks.push({ p: [o.x + (Math.random() - .5) * .5, y + 1, o.z + (Math.random() - .5) * .5], v: [0, 1.8 + Math.random(), 0], s: .07, l: 2.2, c: [1, .78, .35], g: 2.4, L: [1, 0, 0, 0], w: -1 }); if (o.d < 24 && chimeT < 0) { chimeT = 6; sound('chirp'); } }
+  };
+  function lamp(A, x, y, z, s = 1, lit = true) { const B = A.B0(x * 3 + z), D = [.8, .2, .1, .1], b = (h, w, t, c, g = 0) => boxB([x, y + h * s, z], B, [0, 0, 0], [w * s, t * s, w * s], c, g, D), w = sinT(x); b(.05, .52, .12, [.3, .22, .16]); b(.36, .34, .54, [1, .76, .36], lit ? 1.7 + w * .3 : .1); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) boxB([x, y + .36 * s, z], B, [i * .2 * s, 0, j * .2 * s], [.08 * s, .62 * s, .08 * s], [.3, .22, .16], 0, D); b(.68, .54, .12, [.3, .22, .16]); b(.78, .34, .12, [.72, .5, .26]); b(.89, .1, .14, [.3, .22, .16]); }
+  const sinT = x => Math.sin(now * 2.2 + x);
+  L.draw = A => {
+    if (!started || !S) return; for (const o of L.list) if (o.d < 60 && !(S.lan || {})[o.id]) { const y = yOf(o); if (y !== null) lamp(A, o.x, y, o.z); }
+    if (!inGarden(P.pos)) return; const n = count(); STEPS.forEach(([need, , [a, b]], i) => { const x = GAR.x + a, z = GAR.z + b, on = n >= need, got = me.g[i]; if (!on && i) return; const y = 42.9 + Math.sin(now * 1.2 + i) * .12; if (!got) for (let k = 0; k < 3; k++) boxB([x, y, z], rot(A.B0(now * (.5 + k * .3) + k), 2, .78), [0, 0, 0], [.8 - k * .24, .12 + k * .12, .8 - k * .24], k ? [1, 1, .95] : [1, .78, .4], .8 + k * .6, [1, 0, 0, 0]); });
+    for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283, R = 6.6; lamp(A, GAR.x + Math.sin(a) * R, 41, GAR.z - Math.cos(a) * R, .9, !!me.l[i]); }
+  };
+  L.map = g => { const dot1 = (x, z, r) => { g.fillStyle = '#ffcf6b'; g.strokeStyle = '#1d1030'; g.lineWidth = .8; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); g.stroke(); }; for (const o of L.list) if (o.d < 38 && !(S.lan || {})[o.id]) dot1(o.x - P.pos[0], o.z - P.pos[2], 2); if (L.way && !jr()) { let x = L.way[0] - P.pos[0], z = L.way[1] - P.pos[2]; const d = Math.hypot(x, z); if (d > 36) { x *= 36 / d; z *= 36 / d; } dot1(x, z, 3.4); } };
+  L.ask = b => { if (!out()) return toast('Go outside first', 1.6); const l = [], cx = Math.floor(P.pos[0] / CELL), cz = Math.floor(P.pos[2] / CELL); for (let a = -24; a < 25; a++) for (let c = -24; c < 25; c++) { const o = at1(cx + a, cz + c); if (o && !(S.lan || {})[o.id]) l.push([o.x, o.z, Math.hypot(o.x - P.pos[0], o.z - P.pos[2])]); } l.sort((p, q) => p[2] - q[2]); worker.postMessage({ t: 'lan', b, l: l.map(q => [q[0], q[1]]) }); };
+  L.told = m => { if (!m.p) return toast(`No lantern in ${LANDS[m.b]} close to here. Ask again somewhere else, or in another world.`, 5); L.way = [...m.p, m.b]; toast(`The ${LANDS[m.b]} lantern is ${theWay(m.p)}. Follow the gold light.`, 6); };
+  L.goal = () => { if (!L.way || PAR.on || RAID.on || SQ.on || CHASE.on || DEL.on || S.mode !== 'wander') return false; const G = $('goal'), t = `Light ${LANDS[L.way[2]]}`; G.hidden = false; if ($('goalT').textContent !== t) $('goalT').textContent = t; $('goalN').textContent = theWay(L.way); G.style.setProperty('--v', '0%'); return true; };
+  L.page = B => {
+    B.className = 'lan'; const n = count(), q = next(), here = inGarden(P.pos); $('sagaSay').textContent = q ? `${n} of 13 lands lit. At ${q[0]}: ${q[1].toLowerCase()}. Press a land and a gold light shows the way.` : 'Every land is lit. Thank you for finding them all.';
+    const g = el('button', 'power wide' + (n > 2 ? ' got' : ''), null, el('strong', '', here ? 'Go home' : 'The Lantern Garden'), el('span', '', here ? 'Back to where you were.' : n < 3 ? `Opens when 3 lands are lit. ${3 - n} to go.` : `Gifts taken: ${Object.keys(me.g).length} of 4. ${STEPS.some((s, i) => n >= s[0] && !me.g[i]) ? 'Something is waiting for you.' : 'You rest well there.'}`)); g.disabled = guest() || !here && n < 3; g.onclick = () => { sagaPage(false); go(); };
+    B.replaceChildren(g, ...LANDS.map((t, i) => { const on = me.l[i], b = el('button', 'power' + (on ? ' got' : ''), null, el('strong', '', t), el('span', '', on ? 'Lit' : L.way && L.way[2] === i ? 'You are looking for this one' : 'Show me the way')); b.disabled = !!on || here; b.onclick = () => { sagaPage(false); L.ask(i); }; return b; }), ...(L.way ? [(() => { const b = el('button', '', 'Stop looking'); b.onclick = () => { L.way = null; drawSaga(); }; return b; })()] : []));
+  };
+  return Object.assign(L, { go, count, find, at1 });
+})();
+const DEEDS = { step() { if (!started) return; STORM.step(); LANT.step(); if (playing && lvl() && petUp('care') && S.glow < 60) S.glow = Math.min(60, S.glow + dt * petUp('care') * .35); } };
+ACH.push(['up1', 'Sharper', 'Upgrade something', 15, () => S.forged || 0, 1], ['up10', 'As good as it gets', 'Upgrade one thing 10 times', 80, () => Math.max(0, ...Object.values(FORGE.lv)), 10], ['storm1', 'Storm chaser', 'Get a storm pearl from a storm creature', 30, () => (S.storm || {}).fin || (S.storm || {}).zap ? 1 : 0, 1], ['storm9', 'Friend of thunder', 'Meet 10 storm creatures', 90, () => sum(S.storm, ['fin', 'zap']), 10], ['lan3', 'Three lights', 'Light 3 lands', 30, () => LANT.count(), 3], ['lan13', 'Every land', 'Light all 13 lands', 200, () => LANT.count(), 13], ['tide', 'Rung out', 'Beat the Drowned Bell', 100, () => (S.beat || {}).tide || 0, 1], ['loom', 'Loose threads', 'Beat Mother Loom', 100, () => (S.beat || {}).loom || 0, 1], ['squall', 'After the storm', 'Beat the Lampstorm', 100, () => (S.beat || {}).squall || 0, 1]);

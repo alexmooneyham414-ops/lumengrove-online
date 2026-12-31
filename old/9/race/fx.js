@@ -1,0 +1,53 @@
+// What wheels and hulls do to the world: dust, clods, smoke, spray, drips and tyre marks. Racing and the Sandbox share it.
+const RFX = (() => {
+  const { random, min, max, abs, hypot } = Math, { cl } = RC, rnd = k => (random() * 2 - 1) * k, chance = p => random() < p;
+  function car(c, dt, far) {
+    if (dt <= 0) return; if (c.spec.boat) return boat(c, dt, far); const v = abs(c.spd || 0), [R, U, F] = RC.axes(c.q), tar = RC.map.surf === 'road', rainy = RC.wetR || 0, sno = RC.snow || 0, dry = (1 - rainy * .9) * (1 - min(.5, sno)), less = far ? .35 : 1; let deep = 0, spun = 0, lock = 0;
+    for (let i = 0; i < 4; i++) {
+      const w = c.wh[i]; if (!w.on || w.gone) { w.mk = null; continue; } deep = max(deep, w.deep || 0); const sx = i & 1 ? 1 : -1, sz = i < 2 ? 1 : -1, p = [0, 1, 2].map(k => c.p[k] + (R[k] * sx * c.spec.tr + F[k] * sz * c.spec.wb) * c.size), rim = w.o * c.spec.r, spin = abs(rim) - v, skid = max(0, (w.slip || 0) - .9), hard = tar && w.off < .3, brake = c.brk > .4 && c.spd > 5 && skid > 0; p[1] = w.g + .07;
+      if (w.deep > .04) {     // in water: spray to the sides, and a rooster tail when the wheels only spin
+        w.mk = null; if (chance(dt * (v * 5 + max(0, spin) * 4) * less)) RG.kick([p[0], .05, p[2]], [c.v[0] * .45 + R[0] * sx * (1 + random() * 3) - F[0] * max(0, spin) * .25, 1.3 + random() * min(5, v * .16 + max(0, spin) * .2), c.v[2] * .45 + R[2] * sx * (1 + random() * 3) - F[2] * max(0, spin) * .25], .04 + random() * .1, .9, 1, .55); if (v > 4 && chance(dt * v * 1.5 * less)) RG.kick([p[0], .1, p[2]], [c.v[0] * .5 + R[0] * sx * (1.5 + random() * 2), 1.4 + random() * min(3.4, v * .16), c.v[2] * .5 + R[2] * sx * (1.5 + random() * 2)], .3 + random() * .35, .8 + random() * .4, 6, .3); continue;
+      }
+      // rain on the road: a fine mist behind every wheel, and a sheet of water to the side when it hits a puddle
+      if (rainy > .15 && v > 6) { if (chance(dt * v * .55 * rainy * less)) RG.kick([p[0], p[1] + .1, p[2]], [c.v[0] * .55 + rnd(.6), .7 + random() * v * .05, c.v[2] * .55 + rnd(.6)], .26 + random() * .3, .55 + random() * .5, 6, .17); if (w.pud > .35 && chance(dt * v * 2.6 * less)) { const o = 1.5 + random() * v * .16; RG.kick(p, [c.v[0] * .5 + R[0] * sx * o, .9 + random() * v * .09, c.v[2] * .5 + R[2] * sx * o], random() < .4 ? .3 + random() * .2 : .035 + random() * .06, .8, random() < .4 ? 6 : 1, .4); } }
+      // snow: powder flies up behind the wheels, more of it the deeper it lies
+      if (sno > .12 && v > 4 && chance(dt * v * 1.1 * min(1, sno * 1.5) * less)) RG.kick([p[0], p[1] + .05, p[2]], [c.v[0] * .4 + rnd(1) + R[0] * sx * .7, .9 + random() * v * .07 + skid * .4, c.v[2] * .4 + rnd(1) + R[2] * sx * .7], .22 + random() * .4 + sno * .2, .9 + random() * .9, 0, .2 + .22 * sno);
+      if (spin > 2.5 && c.gas > .3) spun = max(spun, spin); if (brake) lock = max(lock, skid);
+      // spinning on the spot, uphill or stuck: a thick cloud behind the wheel, and clods of earth thrown out of it
+      if (spin > 2.5 && abs(rim) > 3 && chance(dt * min(26, spin * 2.2) * less)) { const dir = rim > 0 ? -1 : 1, s = min(9, spin); RG.kick(p, [F[0] * dir * s * .28 + rnd(.6), .5 + random() * .8, F[2] * dir * s * .28 + rnd(.6)], .36 + s * .055, 1.4 + random() * 1.6, 0, (hard ? .24 : .4) * dry); if (!hard && chance(.55)) RG.kick(p, [F[0] * dir * s * .7 + rnd(1.2), 1.6 + random() * s * .3, F[2] * dir * s * .7 + rnd(1.2)], .025 + random() * .045, .9, 2, .95); }
+      // hard braking and sliding
+      else if ((brake || skid > .3) && v > 3 && chance(dt * min(20, 5 + skid * 9) * less)) RG.kick(p, [c.v[0] * .3 + rnd(.7), .4 + random() * .7, c.v[2] * .3 + rnd(.7)], .34 + min(1.4, skid) * .2, 1.1 + random() * 1.4, 0, (.24 + min(.2, skid * .07)) * dry);
+      else if (!hard && v > 4 && chance(dt * (i > 1 ? 1 : .35) * (v * .5 + min(3, w.slip) * 7) * (1 - w.wet * .85) * less)) RG.kick(p, [c.v[0] * .22 + rnd(.5), .5 + random() * .9, c.v[2] * .22 + rnd(.5)], .34 + random() * .36 + min(1.5, w.slip) * .16 + v * .006, 1.3 + random() * 2, 0, (.24 + min(1, w.slip) * .17) * dry); if (!hard && w.off < .6 && v > 9 && i > 1 && chance(dt * v * .5 * less)) RG.kick(p, [c.v[0] * .3 + rnd(1) - F[0] * random() * 3, 1 + random() * v * .1, c.v[2] * .3 + rnd(1) - F[2] * random() * 3], .02 + random() * .035, .8, 2, .95);
+      // marks that stay on the ground for a while
+      const dark = far ? 0 : hard ? cl((max(skid, spin > 3 ? 1.2 : 0) - .25) * .9, 0, .75) : v > 1.5 || spin > 3 ? .16 + cl(skid * .3, 0, .3) : 0; if (dark > .06) { const q = [p[0], w.g + .018, p[2]]; if (w.mk && hypot(q[0] - w.mk[0], q[2] - w.mk[2]) < 3) { if (hypot(q[0] - w.mk[0], q[2] - w.mk[2]) > .3) { RG.mark(w.mk, q, .12 * c.size, (dark + w.mk[3]) / 2); w.mk = [...q, dark]; } } else w.mk = [...q, dark]; } else w.mk = null;
+    }
+    c.spun = spun; c.lock = lock; rub(c, dt, less, tar);
+    // the lantern let loose: a flame out of the back, with sparks
+    if (c.burn > .1) for (const sx of [-1, 1]) { const p = [0, 1, 2].map(k => c.p[k] + (R[k] * sx * .42 - F[k] * 2.0 - U[k] * .12) * c.size); if (chance(dt * 60 * c.burn * (far ? .5 : 1))) for (let j = 0; j < 2; j++) RG.kick(p, [c.v[0] * .86 - F[0] * (2 + random() * 3) + rnd(.25), c.v[1] + rnd(.25), c.v[2] * .86 - F[2] * (2 + random() * 3) + rnd(.25)], .10 + random() * .12, .14 + random() * .18, 5, .6); if (chance(dt * 12 * c.burn)) RG.kick(p, [c.v[0] * .5 - F[0] * 4 + rnd(1.6), 1 + random() * 1.6, c.v[2] * .5 - F[2] * 4 + rnd(1.6)], .014, .5, 7, .9); }
+    // going into water throws up a wall of it, and what comes out drips for a while. Wet tyres hold a little less
+    if (deep > .06 && !(c.deep1 > .06) && v > 3) { const n = min(34, v * 2.4) * less; for (let i = 0; i < n; i++) { const big = i % 3 === 0; RG.kick([c.p[0] + F[0] * 1.7 + rnd(.5), .06, c.p[2] + F[2] * 1.7 + rnd(.5)], [c.v[0] * .5 + R[0] * rnd(5), 1.6 + random() * min(6, v * .35), c.v[2] * .5 + R[2] * rnd(5)], big ? .45 + random() * .45 : .05 + random() * .1, 1.1, big ? 6 : 1, big ? .36 : .55); } c.splash = max(c.splash || 0, v * .35); }
+    if (deep > .06) c.drip = 5; else if (c.drip > 0) { c.drip -= dt; if (chance(dt * c.drip * 5 * less)) RG.kick([0, 1, 2].map(k => c.p[k] + R[k] * rnd(.8) + F[k] * rnd(1.7) - U[k] * .25), [c.v[0] * .85, .1, c.v[2] * .85], .018 + random() * .02, .6, 1, .6); } c.deep1 = deep; c.slick = c.drip > 0 && deep <= .06 ? c.drip / 5 : 0;
+    c.dirt = cl((c.dirt || 0) + (v > 5 && !(tar && c.wh[0].off < .3) ? dt * .006 : 0) + (c.wh[0].wet > .6 && v > 5 ? dt * .03 : 0) + (spun && !tar ? dt * .01 : 0) - (deep > .1 ? dt * .25 : 0), 0, .9);
+    if (c.scrape) { if (chance(dt * 30)) RG.kick(c.p.map((q, k) => q - U[k] * .4 + rnd(.6)), [c.v[0] * .3, 1 + random(), c.v[2] * .3], .3, 1, 0, .24); }
+  }
+  // along a rail: sparks from a road wall, dust and splinters from logs, foam from the floats
+  function rub(c, dt, less, tar) {
+    const q = c.rub; c.rub = 0; if (!q || q[3] < 3) return; const wet = c.spec.boat; if (!chance(dt * min(55, q[3] * 3) * less)) return;
+    if (wet) return RG.kick([q[0], RC.wave(q[0], q[2]) + .1, q[2]], [c.v[0] * .4 + q[4] * 2, 1.2 + random() * 2, c.v[2] * .4 + q[5] * 2], .2 + random() * .25, .7, 6, .32);
+    RG.kick([q[0], q[1] + random() * .3, q[2]], [c.v[0] * .55 + q[4] * random() * 3 + rnd(.8), .6 + random() * 2.4, c.v[2] * .55 + q[5] * random() * 3 + rnd(.8)], tar ? .013 : .03 + random() * .03, .45 + random() * .4, tar ? 7 : 2, 1); if (!tar && chance(.4)) RG.kick([q[0], q[1], q[2]], [c.v[0] * .3, .6, c.v[2] * .3], .3, .9, 0, .25);
+  }
+  function boat(c, dt, far) {
+    c.dirt = 0; const v = abs(c.spd || 0), [R, U, F] = RC.axes(c.q), less = far ? .35 : 1, sea = (x, z) => RC.wave(x, z) + .06, w = c.wet || 0;
+    if (c.splash > 2) { const n = min(40, c.splash * 9) * less; for (let i = 0; i < n; i++) { const s = random() < .5 ? -1 : 1, p = [0, 1, 2].map(k => c.p[k] + R[k] * s * .5 + F[k] * (.4 + random() * 1.4)); p[1] = sea(p[0], p[2]); RG.kick(p, [c.v[0] * .55 + R[0] * s * (1.5 + random() * c.splash), 1 + random() * c.splash * .9, c.v[2] * .55 + R[2] * s * (1.5 + random() * c.splash)], i % 3 ? .05 + random() * .1 : .35 + random() * .4, 1, i % 3 ? 1 : 6, i % 3 ? .5 : .36); } }
+    if (w > 0 && v > 2.5) for (const s of [-1, 1]) if (chance(dt * (v * 2.2 + abs(c.w[1]) * 14) * less)) { const z = random() < .45 ? 1.2 : -1.6, p = [0, 1, 2].map(k => c.p[k] + R[k] * s * .55 + F[k] * z); p[1] = sea(p[0], p[2]); RG.kick(p, [c.v[0] * .5 + R[0] * s * (1 + random() * v * .16) + RC.blow[0] * .1, .8 + random() * v * .13, c.v[2] * .5 + R[2] * s * (1 + random() * v * .16) + RC.blow[1] * .1], .05 + random() * .09, .7 + random() * .3, 1, .5); }
+    // at speed the bow opens the water like two wings, and the tail throws up a plume
+    rub(c, dt, less, 0); if (w > 0 && v > 6) for (const s of [-1, 1]) if (chance(dt * min(26, v * 1.05) * less)) { const z = .9 + random() * .7, p = [0, 1, 2].map(k => c.p[k] + R[k] * s * .5 + F[k] * z), o = 1.6 + random() * v * .13; p[1] = sea(p[0], p[2]); RG.kick(p, [c.v[0] * .62 + R[0] * s * o + RC.blow[0] * .12, .9 + random() * v * .1, c.v[2] * .62 + R[2] * s * o + RC.blow[1] * .12], .2 + random() * .26, .65 + random() * .35, 6, .34); }
+    if (w > 0 && v > 13 && c.gas > .3 && chance(dt * v * 1.1 * less)) { const p = c.p.map((q, k) => q - F[k] * 2.1); p[1] = sea(p[0], p[2]); const big = random() < .4; RG.kick(p, [c.v[0] * .45 + rnd(.7), 2 + random() * v * .13, c.v[2] * .45 + rnd(.7)], big ? .28 + random() * .3 : .035 + random() * .06, .9, big ? 6 : 1, big ? .3 : .55); }
+    // the propeller: a white tail. Stuck or run aground, it throws water (or sand) straight up
+    const stuck = c.gas > .3 && v < 2.5; if (c.gas > .2 && chance(dt * (stuck ? 60 : 26) * less)) { const p = c.p.map((q, k) => q - F[k] * 1.9); p[1] = max(sea(p[0], p[2]), RC.base(p[0], p[2]) + .05); const dry = RC.base(p[0], p[2]) > RC.wave(p[0], p[2]) - .12; if (stuck) RG.kick(p, [-F[0] * (2 + random() * 3) + rnd(1), 2.2 + random() * 3.4, -F[2] * (2 + random() * 3) + rnd(1)], dry ? .03 + random() * .04 : .06 + random() * .1, 1.1, dry ? 2 : 1, dry ? .9 : .55); else RG.kick(p, [c.v[0] * .12 + rnd(.5), .5 + random() * .6, c.v[2] * .12 + rnd(.5)], .32 + random() * .3, .7 + random() * .7, 3, .2); }
+    c.aground = 0;
+  }
+  // leaves and straws on the wind, so you can see where it blows from
+  function air(eye, dt) { const [x, z] = RC.blow, v = hypot(x, z); if (v < 2.5 || !chance(dt * v * 1.1)) return; const a = random() * 6.28, r = 5 + random() * 16, p = [eye[0] + Math.cos(a) * r - x, 0, eye[2] + Math.sin(a) * r - z]; p[1] = max(RC.base(p[0], p[2]), RC.amp) + .4 + random() * 3; RG.kick(p, [x * .9, .4 + random(), z * .9], .03 + random() * .025, 2.6, 4, .9); }
+  return { car, air };
+})();

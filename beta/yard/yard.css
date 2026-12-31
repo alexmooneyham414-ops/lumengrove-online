@@ -20,3 +20,16 @@
 #yHud{transition:opacity .18s}#yard:has(#yMenu:not([hidden])) :is(#yHud,#yTouch),#yard:has(#yStop:not([hidden])) :is(#yHud,#yTouch){opacity:0;pointer-events:none}
 
 .ycrew{display:grid;gap:8px;padding:11px 13px;border-radius:6px;background:#0f0818a8}.ycrew strong{color:#ffc766}.ycrew p{margin:0;font-size:15px;min-height:1.3em}.ycrew input{flex:1 1 130px;min-width:0;min-height:38px;border:0;border-radius:5px;padding:6px 11px;background:#3f2a4e;color:inherit;font:600 16px/1.2 "Baloo 2",sans-serif}.ycrew .ycode{text-transform:uppercase;letter-spacing:.14em}.ycrew .ycode::placeholder{text-transform:none;letter-spacing:0}.ycodeb{align-self:center;font-size:25px;letter-spacing:.14em;color:#ffc766;user-select:all;margin-right:6px}.ycrew ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.ycrew li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}.ycrew li .ybtn{min-height:30px;padding:3px 11px}.ycrew .ybtn:disabled{opacity:.55}
+
+/* opens and shuts softly, in the same colours as the other pages */
+#yard #yMenu,#yard #yStop{animation:none;transition:opacity .18s ease,visibility .18s}#yard #yMenu[hidden],#yard #yStop[hidden]{display:flex!important;opacity:0;visibility:hidden;pointer-events:none}#yMenu>*,#yStop>*{animation:none!important;transition:transform .22s cubic-bezier(.22,.8,.28,1)}#yMenu[hidden]>*,#yStop[hidden]>*{transform:translateY(10px) scale(.985)}
+.ybox header,.ycats,.yset,.ycrew{background:#1b0f2b}.ytile{background:#ffffff0d}.ytile.boss{background:#ff8a9c1c}.ybtn{background:#523673;border-radius:8px}.ybtn:hover{background:#67458e}.ybox header input,.ycrew input{background:#1b0f2b;border:0;box-shadow:inset 0 0 0 2px #ffffff17}.ybox header input{background:#2a183f}
+@media(prefers-reduced-motion:reduce){#yard #yMenu,#yard #yStop,#yMenu>*,#yStop>*{transition:none}}
+.ybox,.ystop{background:#2a183ff5;border-radius:12px;box-shadow:0 0 0 2px #5a3f78,0 20px 50px #0007}
+
+/* maps and upgrades */
+.ymap{grid-column:span 2;padding:0 0 9px;overflow:hidden;gap:2px}.ymap canvas,.ymap:hover canvas{width:100%;height:auto;margin-bottom:6px;transform:none}.ymap small{font-weight:500;opacity:.75}.ymap[aria-pressed=true]{box-shadow:0 0 0 2px #ffc766}.ynote{grid-column:1/-1;margin:2px;font-size:14px;opacity:.8}
+.yset .yup{align-items:center;gap:8px 12px}.yup input{flex:1 1 150px;min-width:0;height:30px;accent-color:#ffc766}.yup output{min-width:30px;text-align:right;font-weight:600;color:#ffc766}.yup small{opacity:.8}.yup .ybtn:disabled{opacity:.5}.ysel{font:600 16px/1.2 "Baloo 2",sans-serif;color:inherit;background:#523673;border:0;border-radius:8px;min-height:38px;padding:6px 11px}.ysel option,.ysel optgroup{background:#2a183f;color:#fbeedd}
+.ycats{flex-wrap:nowrap}.ycats button{flex:none;padding:7px 12px}
+.ystop .yrow .ybtn{flex:1 1 128px}.ymap[aria-pressed=true]{background:#ffffff1c}
+#yard .ymap[aria-pressed=true],#yard .ymap[aria-pressed=true] small{color:#fbeedd}

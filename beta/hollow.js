@@ -21,7 +21,7 @@ function hollowSky() {
 }
 // ---------- small bosses ----------
 // Every twenty seconds there is one chance in a hundred, the same by day and by night.
-const MINIS = Object.keys(MOBS).filter(k => MOBS[k].mini); let miniT = 20;
+const MINIS = Object.keys(MOBS).filter(k => MOBS[k].mini && !MOBS[k].storm); let miniT = 20;
 function miniNear() { const C = NET ? NET.someone() : P; for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, r = 18 + Math.random() * 10, x = C.pos[0] + Math.cos(a) * r, z = C.pos[2] + Math.sin(a) * r, y = chunkAt(Math.floor(x), Math.floor(z)) ? groundY(x, C.pos[1] + 3, z) : null; if (y === null || block(Math.floor(x), y, Math.floor(z)) === 12) continue; const k = MINIS[Math.random() * MINIS.length | 0]; summon(k, x, y, z, { tough: true }); puff([x, y, z], MOBS[k].lc, 2, 30); sound('chirp'); toast(`${/^Old/.test(MOBS[k].n) ? '' : 'A '}${MOBS[k].n} has found you. That is rare!`, 5); return k; } return ''; }
-function stepMini() { if (!playing || TUT || S.mode !== 'wander' || !opt.foes || (miniT -= dt) > 0) return; miniT = 20; if (Math.random() < .01 && !inHollow(P.pos) && !mobs.some(m => MOBS[m.k].boss || MOBS[m.k].mini)) miniNear(); }
+function stepMini() { if (!playing || TUT || S.mode !== 'wander' || !opt.foes || (miniT -= dt) > 0) return; miniT = 20; if (Math.random() < .01 && !inHollow(P.pos) && !inGarden(P.pos) && !mobs.some(m => MOBS[m.k].boss || MOBS[m.k].mini)) miniNear(); }
 function miniDown(m) { S.minis = (S.minis || 0) + 1; if (S.mode === 'wander') { pay(15, true); toast(`${MOBS[m.k].n} is beaten! +${MOBS[m.k].glim} glimmer and 15 lumens`, 4); } shake = Math.max(shake, 1); }

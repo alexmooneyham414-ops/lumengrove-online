@@ -1,6 +1,6 @@
 // Starting a game: choose a mode, then alone or with friends. Journey also asks what you want to play. Pick several and
 // they follow each other. A game that is only paused goes straight on.
-const ACTS = [['quest', 'Quests', 'Follow the road, learn powers and raise a pet.'], ['raid', 'Guard a town', 'Keep the lamp lit through five waves, then chase them off.'], ['delve', 'Delve', 'A new maze every time, with a boss at the end.'], ['race', 'Racing', 'Real driving through the canyon, against the clock.'], ['rush', 'Boss rush', 'Eight bosses, one after the other.'], ['lamp', 'Capture the lamp', 'Steal their lamp. First to three.']];
+const ACTS = [['quest', 'Quests', 'Follow the road, learn powers and raise a pet.'], ['raid', 'Guard a town', 'Keep the lamp lit through five waves, then chase them off.'], ['delve', 'Delve', 'A new maze every time, with a boss at the end.'], ['race', 'Racing', 'Real driving through the canyon, against the clock.'], ['rush', 'Boss rush', 'Eight bosses, one after the other.'], ['lamp', 'Capture the lamp', 'Steal their lamp. First to three.'], ['storm', 'The stolen lamp', 'Chase a storm on foot, by car and by boat.']];
 const SM = { mode: '', multi: false, picks: [] }, hasSaga = !!$('goJourney'), LINE = { q: [], on: '', s: null, wait: 0, t: 0, T: null };
 function startPick(mode) {
   if (guest() || TUT) return go1(mode); if (started && (mode === 'journey' ? S.mode === 'wander' : S.mode === mode)) return go1(mode); if (NET) return go1(mode);
@@ -27,13 +27,13 @@ $('goWander').onclick = () => startPick('wander'); $('goBuild').onclick = () => 
 
 // ---------- one activity after another ----------
 if (hasSaga) {
-  const name = k => (ACTS.find(a => a[0] === k) || [])[1], busy = k => k === 'raid' ? RAID.on : k === 'delve' ? DEL.on : k === 'race' ? EMB.on : PAR.on;
+  const name = k => (ACTS.find(a => a[0] === k) || [])[1], busy = k => k === 'raid' ? RAID.on : k === 'delve' ? DEL.on : k === 'race' ? EMB.on : k === 'storm' ? SQ.on || EMB.on : PAR.on;
   // the way to a town: go there first, wait for the ground to arrive, then take everybody along
   const toTown = dt1 => {
     LINE.t += dt1; if (LINE.t > 25) { LINE.T = null; STO.run = null; LINE.on = ''; LINE.wait = 1; toast('No town could be found, so that one is skipped', 3); return; }
-    if (!LINE.T) { const d = t => Math.hypot(t.x - P.pos[0], t.z - P.pos[2]); LINE.T = towns.filter(t => t.t === 0).sort((a, b) => d(a) - d(b))[0]; if (!LINE.T) { const i = LINE.look++; worker.postMessage({ t: 'towns', x: P.pos[0] + (i % 3 - 1) * 700, z: P.pos[2] + ((i / 3 | 0) % 3 - 1) * 700 }); return; } if (P.ride) mount(0); P.onPet = false; LINE.far = d(LINE.T) > 45; }
+    if (!LINE.T) { const d = t => Math.hypot(t.x - P.pos[0], t.z - P.pos[2]); LINE.T = LINE.way === 'storm' && SQ.home(towns) || towns.filter(t => t.t === 0).sort((a, b) => d(a) - d(b))[0]; if (!LINE.T) { const i = LINE.look++; worker.postMessage({ t: 'towns', x: P.pos[0] + (i % 3 - 1) * 700, z: P.pos[2] + ((i / 3 | 0) % 3 - 1) * 700 }); return; } if (P.ride) mount(0); P.onPet = false; LINE.far = d(LINE.T) > 45; }
     const T = LINE.T, near = [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]].every(([a, b]) => chunkAt(T.x + a, T.z + b)); if (LINE.far) { P.vel = [0, 0, 0]; P.inv = 2; P.pos = [T.x + 3.5, T.y + 9, T.z + 3.5]; } if (!near || !idle) return;
-    if (LINE.far) { P.pos = [T.x + 3.5, (groundY(T.x + 3.5, T.y + 3, T.z + 3.5) ?? T.y + 1) + .1, T.z + 3.5]; if (NET) NET.order(['here', ...P.pos.map(v => v.toFixed(1))]); } LINE.T = null; LINE.on = 'raid'; startRaid(T);
+    if (LINE.far) { P.pos = [T.x + 3.5, (groundY(T.x + 3.5, T.y + 3, T.z + 3.5) ?? T.y + 1) + .1, T.z + 3.5]; if (NET) NET.order(['here', ...P.pos.map(v => v.toFixed(1))]); } LINE.T = null; LINE.on = LINE.way; if (LINE.way === 'storm') SQ.start(T, STO.run ? STO.run.c : 0); else startRaid(T);
   };
   setInterval(() => {
     if (NET && !$('friends').hidden) { const n = LINE.s === S && LINE.q.length && !guest(); const t = n ? 'Start ' + name(LINE.q[0]) : 'Play'; if ($('netPlay').textContent !== t) $('netPlay').textContent = t; }
@@ -41,10 +41,10 @@ if (hasSaga) {
     watchCh(); if (LINE.on === 'way') return toTown(.25); if (LINE.on === 'tale') return;
     if (LINE.on) { if (busy(LINE.on)) return; const k = LINE.on, later = () => { LINE.on = ''; LINE.wait = 2; if (LINE.q.length) toast(`Next: ${name(LINE.q[0])}`, 4); }; if ((LINE.calm = (LINE.calm || 0) + .25) < 3) return; LINE.calm = 0; LINE.on = 'tale'; return closeCh(k, () => openCh(k, () => launch(k), later), () => openCh(k, () => launch(k), later), later); }
     if (!LINE.q.length && idle) return roadCh();
-    if (EMB.on || !LINE.q.length || RAID.on || DEL.on || PAR.on || !idle) return; if ((LINE.wait -= .25) > 0) return; const k = LINE.q.shift(); LINE.on = 'tale'; openCh(k, () => launch(k), () => { LINE.on = ''; LINE.wait = 1; });
+    if (EMB.on || !LINE.q.length || RAID.on || SQ.on || DEL.on || PAR.on || !idle) return; if ((LINE.wait -= .25) > 0) return; const k = LINE.q.shift(); LINE.on = 'tale'; openCh(k, () => launch(k), () => { LINE.on = ''; LINE.wait = 1; });
   }, 250);
   const launch = k => { LINE.on = k; LINE.calm = 0;
-    if (k === 'raid') { LINE.on = 'way'; LINE.t = 0; LINE.look = 0; LINE.T = null; toast('Finding a town that needs you...', 5); } else if (k === 'delve') goDelve(1); else startParty(k);
+    if (k === 'storm' && STO.run && [1, 2].includes(STO.run.c % 4)) return EMB.chase(); if (k === 'raid' || k === 'storm') { LINE.way = k; LINE.on = 'way'; LINE.t = 0; LINE.look = 0; LINE.T = null; toast(k === 'storm' ? 'Going to the town with the storm above it...' : 'Finding a town that needs you...', 5); } else if (k === 'delve') goDelve(1); else startParty(k);
   };
-  LINE.play = k => { if (guest()) return toast('Only the host can start a story. Ask them!', 2.5); if (RAID.on || DEL.on || PAR.on) return toast('Finish what you are doing first', 2.5); LINE.s = S; LINE.on = ''; LINE.q = [k]; LINE.wait = 0; };
+  LINE.play = k => { if (guest()) return toast('Only the host can start a story. Ask them!', 2.5); if (RAID.on || SQ.on || DEL.on || PAR.on) return toast('Finish what you are doing first', 2.5); LINE.s = S; LINE.on = ''; LINE.q = [k]; LINE.wait = 0; };
 }

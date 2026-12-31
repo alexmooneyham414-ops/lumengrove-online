@@ -16,7 +16,7 @@ $('deadMenu').onclick = () => { rise(DEAD.p, true); pause(); }; $('deadWeb').onc
 addEventListener('keydown', e => { if (!DEAD.on) return; if (!['Tab', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); } e.stopImmediatePropagation(); }, true);
 { const was = window.appBack; window.appBack = () => { if (DEAD.on) { $('deadMenu').click(); return true; } return was(); }; }
 // any lamp or torch can be the light you wake up beside
-function setHome(p) { if (typeof inParty === 'function' && inParty(p) || typeof inDelve === 'function' && inDelve(p) || inHollow(p) || TUT) return toast('You cannot wake up in a place like this', 2.5); S.home = [...p]; dirtySave = true; sound('make'); puff([p[0], p[1] + .4, p[2]], [1, .85, .45], 2, 24); toast('If your light goes out, you can wake up here now', 3); }
+function setHome(p) { if (typeof inParty === 'function' && inParty(p) || typeof inDelve === 'function' && inDelve(p) || inHollow(p) || inGarden(p) || TUT) return toast('You cannot wake up in a place like this', 2.5); S.home = [...p]; dirtySave = true; sound('make'); puff([p[0], p[1] + .4, p[2]], [1, .85, .45], 2, 24); toast('If your light goes out, you can wake up here now', 3); }
 const homeUse = () => { if (!(keys.ShiftLeft || keys.ShiftRight) || !target || !lit(target.b)) return false; setHome(P.pos); return true; };
 function drawHome(A) { const h = S.home; if (!h || Math.hypot(h[0] - cam[0], h[2] - cam[2]) > 50) return; for (let i = 0; i < 6; i++) { const a = i * 1.047 + now * .5; boxB([h[0] + Math.sin(a) * .7, h[1] + .12 + Math.sin(now * 2 + i) * .05, h[2] + Math.cos(a) * .7], A.B0(a), [0, 0, 0], [.16, .06, .16], [1, .82, .4], 1.3, [1, .5, .3, .2]); } }
 $('bagHome').onclick = () => setHome(P.pos);

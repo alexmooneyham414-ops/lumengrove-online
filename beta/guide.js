@@ -41,6 +41,8 @@ const HOW = {
   root: ['How to call Rootmother', () => callHow(['root'])], three: ['How to call the next boss', () => callHow(['rime', 'wyrm', 'king'])],
   sun: ['How to call the Unlit Sun', () => [['king', 'Each of the four big bosses drops a core.'], [key1('E'), 'With all four in your bag, open Make and join them.'], [useP, 'Use what you made in an open place.']]],
   all: ['How to reach the Allwrong', () => [[key1('E'), 'Open your bag, press Make, and make the Hollow key.'], [useP, 'Hold the key and use it. It takes you to the Hollow.'], ['way', 'Walk to the end of the road there.']]],
+  lights: ['Follow the lights', () => [['way', 'The star shows the next light it dropped.'], [14, 'Every light fills yours up again.'], ['snuff', 'Do not stop to fight. Keep running.']]],
+  eye: ['The Lampstorm', () => [['squall', 'Hit it after it swings.'], [15, 'Golden circle? Run into it before the lightning.'], [62, 'Low on light? Drink a tonic.']]],
   chase: ['Chase them off', () => [['way', 'The star follows the closest one.'], [hitP, 'Hit them before they get away.']]],
   wicks: ['How to put down torches', () => HOW.torch[1]()], kills: ['Where the dark creatures are', () => [[27, 'They come out at night, and they live in caves by day.'], [hitP, 'Hit, step back, hit again.']]],
   cap: ['Capture the lamp', () => [['way', 'Run to their lamp at the star and touch it.'], [14, 'Bring it back to your own side.']]] };
@@ -55,10 +57,12 @@ function roomWay(goal) {
 const flat2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), gy = (x, z) => (chunkAt(Math.floor(x), Math.floor(z)) ? groundY(x, P.pos[1] + 12, z) : null) ?? P.pos[1];
 function goalNow() {      // what you are doing: k which card, p where, n how it is called, maze if walls are in the way
   if (PAR.on) { if (PAR.k !== 'lamp' || PAR.ph !== 1) return null; const me = myRow(); if (!me) return null; const have = PAR.f[1 - me.tm] === me.id; return { k: 'cap', p: baseP(have ? me.tm : 1 - me.tm), n: have ? 'Your side' : 'Their lamp' }; }
+  if (SQ.far || SQ.on || SQ.fight) { const w = SQ.way(); if (w) return w; }
   if (RAID.on) return { k: 'raid', p: LAMP.pos, n: 'The lamp', calm: 1 };
   if (CHASE.on && CHASE.men[0]) { const f = CHASE.men.reduce((a, b) => flat2(a.p, P.pos) < flat2(b.p, P.pos) ? a : b); return { k: 'chase', p: f.p, n: 'Snuffer', calm: 1 }; }
   if (DEL.on && inDelve(P.pos)) { if (DEL.won) { const d = doorSpots().reduce((a, b) => flat2(a, P.pos) < flat2(b, P.pos) ? a : b); return { k: 'out', p: d, n: 'The way out', maze: 1 }; } const l = DEL.lamps.filter(c => block(...c) === 19).map(c => [c[0] + .5, 32.5, c[2] + .5]).sort((a, b) => flat2(a, P.pos) - flat2(b, P.pos))[0]; if (l) return { k: 'lamp', p: l, n: 'Lamp', maze: 1 }; const e = cellAt(DEL.k, DEL.M.end[0], DEL.M.end[1]); return { k: 'gate', p: e, n: 'The last room', maze: 1 }; }
-  if (inHollow(P.pos)) return null; const q = quest(); if (!q) return null; const k = QKEY[S.q || 0] || 'kills'; let at = q.at ? q.at() : null, n = { town: 'A town', trade: 'People', lost: 'The lost Tumble', guard: 'A town', tower: 'The tower', delve: 'A Delve door', echo: 'An old place' }[k] || 'Here', p = at && [at[0], gy(at[0], at[1]), at[1]];
+  if (LANT.way) { const w = LANT.way; return { k: '', p: [w[0], gy(w[0], w[1]), w[1]], n: 'Lost lantern' }; }
+  if (!jr() || inHollow(P.pos)) return null; const q = quest(); if (!q) return null; const k = QKEY[S.q || 0] || 'kills'; let at = q.at ? q.at() : null, n = { town: 'A town', trade: 'People', lost: 'The lost Tumble', guard: 'A town', tower: 'The tower', delve: 'A Delve door', echo: 'An old place' }[k] || 'Here', p = at && [at[0], gy(at[0], at[1]), at[1]];
   if (k === 'delve' && doors[0]) p = doors.reduce((a, b) => flat2(a, P.pos) < flat2(b, P.pos) ? a : b); if (k === 'trade' || k === 'guard') { const m = mobs.filter(m => MOBS[m.k].folk && !MOBS[m.k].foe && !m.dead && flat2(m.p, P.pos) < 26).sort((a, b) => flat2(a.p, P.pos) - flat2(b.p, P.pos))[0]; if (m) { p = m.p; n = 'Talk to them'; } }
   return { k, p, n, need: { torch: { 27: Math.max(1, q.n - qv(q)) }, wicks: { 27: Math.min(12, Math.max(1, q.n - qv(q))) }, pet: S.pet ? {} : { 23: 3 }, root: bossNeed(['root']), three: bossNeed(['rime', 'wyrm', 'king']), sun: bossNeed(['sun']), all: bossNeed(['all']) }[k] };
 }
@@ -90,7 +94,7 @@ function drawGuide(A) {      // a tall soft light over the goal, so it shows ove
   const g = GD.t; if (!g || !g.p || g.calm || g.maze) return; const d = flat2(g.go, P.pos); if (d < 5) return; const f = Math.min(1, 62 / d), x = P.pos[0] + (g.go[0] - P.pos[0]) * f, z = P.pos[2] + (g.go[2] - P.pos[2]) * f, y = f < 1 ? P.pos[1] - 4 : g.go[1]; for (let i = 0; i < 9; i++) { const w = .34 - i * .02 + Math.sin(now * 2 - i * .7) * .05; boxB([x, y + 3 + i * 5, z], A.B0(now * .4 + i * .2), [0, 0, 0], [w, 4.4, w], [1, .74, .24], 1.3 - i * .11, [1, 0, 0, 0]); }
 }
 function stepGuide() {
-  if (!jr() || !playing) { if (!wayE.hidden) wayE.hidden = true; actE.hidden = true; if (GD.card && !jr()) showCard(''); return; }
+  if (!jr() && !LANT.way && !SQ.far || !playing) { if (!wayE.hidden) wayE.hidden = true; actE.hidden = true; if (GD.card && !jr()) showCard(''); return; }
   if ((GD.tick -= dt) <= 0) { GD.tick = .25; let g = goalNow();
     if (GD.find) { if ((GD.scanT -= .25) < 0) { GD.scanT = 2; GD.spot = scanFor(GD.find); } const g0 = g, s = [...wants(g0 && g0.need)].find(([i]) => i === GD.find); if (!GD.spot || s && !left1(s[0], s[1]) || !s) { if (s && !left1(s[0], s[1])) toast(`That is enough ${BLOCKS[GD.find].n}`, 2.5); GD.find = 0; } else g = { k: '', p: GD.spot, n: BLOCKS[GD.find].n + (GD.spot[1] < P.pos[1] - 4 ? ', below you' : GD.spot[1] > P.pos[1] + 4 ? ', above you' : ''), calm: 0, dig: 1 }; }
     GD.t = g && g.p ? g : g ? { ...g, p: null } : null; if (GD.t && GD.t.p) { GD.t.go = g.maze ? roomWay(g.p) : g.p; if (!inDelve(P.pos)) tgtNow = [g.p[0], g.p[2]]; } else if (GD.t) GD.t.go = null;

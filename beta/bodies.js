@@ -3,9 +3,10 @@
 // rocks back when it is hit, breathes, and turns its head to look at you. All of it is laid over the pose it already has.
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), sm3 = (v, a, b) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
 const spr = (s, to, w, z, h) => { s[1] += ((to - s[0]) * w * w - 2 * z * w * s[1]) * h; s[0] += s[1] * h; };
-const FOUR = { stag: 1, hound: 1, bram: 1, clod: 1, moss: 1, lurker: 0, rime: 1, gnash: 1, skit: 1, shard: 1 }, STIFF = { all: 1, sun: 1, wyrm: 1, choir: 1, jelly: 1, kite: 1 };
+const FOUR = { stag: 1, hound: 1, bram: 1, clod: 1, moss: 1, lurker: 0, rime: 1, gnash: 1, skit: 1, shard: 1, lure: 1, snail: 1, loom: 1 }, STIFF = { all: 1, sun: 1, wyrm: 1, choir: 1, jelly: 1, kite: 1, fin: 1, dandel: 1, tide: 1, rumble: 1, squall: 1 };
 // how fast the legs go for each block walked, so feet stay where they are put
-const strideOf = m => { const D = MOBS[m.k], k = m.k === 'moss' ? 3 : m.k === 'skit' ? 3.4 : Math.min(3.6, Math.max(.9, 2.85 / ((D.m || 1) * .92))); return k / Math.max(.45, Math.min(1, m.go || 0)); };
+const PACE1 = { stag: 2.9, lurker: 3.1, rot: 3.9, bone: 3.4, hound: 2.2, rime: 2.2, gnash: 2.9, marrow: 2.6, walker: 3.3, clod: 6.4, zap: 4, lure: 4.7, pinch: 5, rumble: 3.6, warden: 2.9 };
+const strideOf = m => { const D = MOBS[m.k], k = PACE1[m.k] || m.k === 'moss' ? 3 : m.k === 'skit' ? 3.4 : Math.min(3.6, Math.max(.9, 2.85 / ((D.m || 1) * .92))); return k / Math.max(.45, Math.min(1, m.go || 0)); };
 function bodyOf(m) {
   const D = MOBS[m.k] || {}, n = performance.now(); let q = m.mo; if (!q || Math.abs(m.p[0] - q.x) + Math.abs(m.p[2] - q.z) > 6) q = m.mo = { n, x: m.p[0], y: m.p[1], z: m.p[2], ry: m.yaw, wv: 0, vx: 0, vz: 0, vy: 0, le: [0, 0], ba: [0, 0], sq: [0, 0], tl: [0, 0], hd: 0, fl: 0, sf: 0 };
   let h = (n - q.n) / 1000; if (h < .002) return q; q.n = n; if (h > .25) { q.x = m.p[0]; q.y = m.p[1]; q.z = m.p[2]; q.ry = m.yaw; q.wv = 0; h = .016; } h = Math.min(h, .05);

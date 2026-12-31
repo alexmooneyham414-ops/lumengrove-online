@@ -14,14 +14,16 @@ function wildStep(m, d, dx, dz, night) {
     return null;
   }
   if (m.k === 'whale') { m.yaw += Math.sin(m.t * .13) * dt * .12; if (Math.random() < dt * 6) sparks.push({ p: [m.p[0] + (Math.random() - .5) * 5, m.p[1] + 16.5, m.p[2] + (Math.random() - .5) * 5], v: [0, -1.5, 0], s: .13, l: 2.4, c: [.75, .85, 1], g: 2.4, L: [1, 0, 0, 0], w: .6, spin: 4 }); return [Math.sin(m.yaw) * 2.6, Math.cos(m.yaw) * 2.6]; }
+  if (m.k === 'fin' || m.k === 'zap') return STORM.want(m, d, dx, dz);
+  if (m.k === 'dandel') { m.sow = (m.sow ?? 25) - dt; if (m.sow < 0 && (m.sown || 0) < 3) { m.sow = 40; const x = Math.floor(m.p[0]), z = Math.floor(m.p[2]), y = groundY(x, m.p[1], z); if (y !== null && !block(x, y, z) && [1, 2, 41, 42].includes(block(x, y - 1, z))) { m.sown = (m.sown || 0) + 1; setBlocks([[x, y, z, 22]]); } } return m.scared > 0 ? null : [Math.sin(m.t * .2 + m.hue * 6) * .6, Math.cos(m.t * .17 + m.hue * 9) * .6]; }
   if (m.k === 'veil' && d < 6) return [-dx / (d || 1) * 4, -dz / (d || 1) * 4];
   return null;
 }
 let wildT = 6;
 function stepWild(night) {
-  if (guest() || TUT || !playing && !NET || (wildT -= dt) > 0) return; wildT = 5; const C = NET ? NET.someone() : P; if (inHollow(C.pos) || lightAt(C.pos[0], C.pos[1] + 1.6, C.pos[2])[0] < .3) return;
+  if (guest() || TUT || !playing && !NET || (wildT -= dt) > 0) return; wildT = 5; const C = NET ? NET.someone() : P; if (inHollow(C.pos) || inGarden(C.pos) || lightAt(C.pos[0], C.pos[1] + 1.6, C.pos[2])[0] < .3) return;
   const bio = (chunkAt(Math.floor(C.pos[0]), Math.floor(C.pos[2])) || {}).bio, wet = ['rain', 'storm', 'snow'].includes(WXS.k), n = k => mobs.filter(m => m.k === k).length;
-  const pick = WXS.k === 'stars' && !n('whale') ? 'whale' : roll([['glim', night > .4 && n('glim') < 4 ? 3 : 0], ['shard', n('shard') < 2 ? 1 : 0], ['veil', (wet || night > .3) && n('veil') < 2 ? 1.4 : 0], ['walker', n('walker') < 1 && [0, 1, 3].includes(bio) ? .8 : 0], ['', 4]]); if (!pick) return;
+  const pick = WXS.k === 'stars' && !n('whale') ? 'whale' : roll([['glim', night > .4 && n('glim') < 4 ? 3 : 0], ['shard', n('shard') < 2 ? 1 : 0], ['veil', (wet || night > .3) && n('veil') < 2 ? 1.4 : 0], ['walker', n('walker') < 1 && [0, 1, 3].includes(bio) ? .8 : 0], ['dandel', night < .5 && !wet && n('dandel') < 3 ? [3, 4, 5, 6, 11].includes(bio) ? 2 : .5 : 0], ['snail', n('snail') < 2 ? wet || bio === 9 ? 2 : .7 : 0], ['', 4]]); if (!pick) return;
   const a = Math.random() * 6.283, r = pick === 'whale' ? 40 : 18 + Math.random() * 14, x = C.pos[0] + Math.cos(a) * r, z = C.pos[2] + Math.sin(a) * r, y = chunkAt(Math.floor(x), Math.floor(z)) ? groundY(x, C.pos[1] + 3, z) : null; if (y === null || block(Math.floor(x), y, Math.floor(z)) === 12) return;
   summon(pick, x, y, z, pick === 'whale' ? { yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) } : {}); if (pick === 'whale') toast('Look up. A Starwhale is following the falling stars.', 6);
 }
@@ -38,7 +40,7 @@ function oddAt(cx, cz) { if (oddHash(cx, cz, 1) > .66) return null; const o = { 
 let odds = [], oddCell = '', oddW = 0, oddIn = null, oddSaid = '';
 function oddGround(o) { const c = chunkAt(Math.floor(o.x), Math.floor(o.z)); if (!c || !c.B) return null; const q = oddY.get(o.id); if (q !== undefined && !solid(Math.floor(o.x), q, Math.floor(o.z))) return q; let y = CH - 2; while (y > 1 && !(solid(Math.floor(o.x), y, Math.floor(o.z)) || block(Math.floor(o.x), y, Math.floor(o.z)) === 12)) y--; oddY.set(o.id, y + 1); return y + 1; }
 function stepOdd() {
-  WXS.og = 1; if (!S || !spawn || TUT || inHollow(P.pos) || inDelve(P.pos) || inParty(P.pos)) { odds = []; oddCell = ''; oddIn = null; oddW = Math.max(0, oddW - dt * 2); return; }
+  WXS.og = 1; if (!S || !spawn || TUT || inHollow(P.pos) || inGarden(P.pos) || inDelve(P.pos) || inParty(P.pos)) { odds = []; oddCell = ''; oddIn = null; oddW = Math.max(0, oddW - dt * 2); return; }
   const cx = Math.floor(P.pos[0] / 192), cz = Math.floor(P.pos[2] / 192), key = cx + ',' + cz + ',' + S.seed; if (key !== oddCell) { oddCell = key; oddY.clear(); odds = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const o = oddAt(cx + a, cz + b); if (o) odds.push(o); } }
   let near = null, nd = 1e9; for (const o of odds) { o.d = Math.hypot(o.x - P.pos[0], o.z - P.pos[2]); if (o.d < nd) { nd = o.d; near = o; } } odds.sort((a, b) => a.d - b.d); const inside = near && nd < ODDR; if (inside) oddIn = near; oddW = clamp(oddW + (inside ? dt : -dt) * 1.6, 0, 1); if (!oddW) oddIn = null;
   if (inside && playing && oddSaid !== near.id) { oddSaid = near.id; const o = ODD[near.k]; toast(`${o.n}. ${o.d}`, 5); sound('zap'); S.odd ||= {}; if (!S.odd[near.k]) { S.odd[near.k] = 1; dirtySave = true; } } if (!inside && nd > ODDR + 12) oddSaid = '';
@@ -63,7 +65,7 @@ function oddMap(g) {   // lights on the map: the places near you, and the closes
 
 // ---------- what a boss leaves behind ----------
 // [corner stone, middle stone, light on top]. Only empty space is filled, so nothing you built is ever replaced.
-const MARKS = { king: [30, 28, 29], root: [BLOCKS.findIndex(b => b.n === 'Giant petal'), 7, 20], rime: [17, 13, 15], wyrm: [52, 19, 31], sun: [26, 28, 14], choir: [13, 54, 15], gnash: [53, 6, 14], all: [19, 30, 16] };
+const MARKS = { king: [30, 28, 29], root: [BLOCKS.findIndex(b => b.n === 'Giant petal'), 7, 20], rime: [17, 13, 15], wyrm: [52, 19, 31], sun: [26, 28, 14], choir: [13, 54, 15], gnash: [53, 6, 14], tide: [19, 15, 20], loom: [11, 16, 32], all: [19, 30, 16] };
 function landmark(m) {
   const M = MARKS[m.k]; if (!M || guest() || TUT || (S.marks ||= {})[m.k]) return; const X = Math.floor(m.p[0]), Z = Math.floor(m.p[2]), L = [], who = [P, ...(NET ? [...NET.players.values()].filter(r => r.live) : [])];
   const col = (dx, dz, h, b, top) => { const x = X + dx, z = Z + dz; if (who.some(q => Math.hypot(q.pos[0] - x - .5, q.pos[2] - z - .5) < 1.3)) return; const y = groundY(x, m.p[1] + 3, z); if (y === null) return; for (let i = 0; i <= h; i++) { const w = block(x, y + i, z); if (y + i > CH - 3 || w && BLOCKS[w].k !== 2) return; L.push([x, y + i, z, i === h ? top : b]); } };

@@ -4,10 +4,10 @@ const KEEP = (() => {
   const mine = id => { id = +id; const b = BLOCKS[id]; return !!b && id < MOD0 && !b.own && (b.w || b.tier !== undefined || b.wear !== undefined || b.from !== undefined || b.core || prize.has(id)) && !b.call; };
   const learn = inv => { let n = 0; for (const id in inv || {}) if (inv[id] > 0 && !all[id] && mine(id)) { all[id] = 1; n++; } return n; }, store1 = () => ME1.set('keep', all);
   // the first time, look through the worlds that are already here
-  if (!ME1.all().keep) { for (let n = 1; n < 6; n++) { const w = store.get(saveKey(n)); if (w && w.mode === 'wander') learn(w.inv); } store1(); }
+  if (!ME1.all().keep) { for (let n = 1; n < 6; n++) { const w = refit(store.get(saveKey(n))); if (w && w.mode === 'wander') learn(w.inv); } store1(); }
   // One bag for everything: every Journey world, your own or a friend's, opens the same bag, and so does every version on this website.
-  let rev = 0, from = null, text = ''; const on = () => !!(opt.carry && S && S.mode === 'wander' && !TUT && slotNo !== 0), read = () => ME1.all().bag;
-  const put = b => { b.r = Date.now() + Math.random(); try { localStorage.setItem('lumengrove.me', JSON.stringify({ ...ME1.all(), bag: b })); } catch { return 0; } return b.r; };
+  let rev = 0, from = null, text = ''; const on = () => !!(opt.carry && S && S.mode === 'wander' && !TUT && slotNo !== 0), read = () => { const a = ME1.all(), b = a.bag; return b && a.bag2 ? { ...b, inv: { ...b.inv, ...a.bag2 } } : b; };   // bag2: things older versions of the game do not know, kept apart so they cannot lose them
+  const put = b => { b.r = Date.now() + Math.random(); const lo = {}, hi = {}; for (const id in b.inv) (+id < 200 ? lo : hi)[id] = b.inv[id]; try { localStorage.setItem('lumengrove.me', JSON.stringify({ ...ME1.all(), bag: { ...b, inv: lo }, bag2: hi })); } catch { return 0; } return b.r; };
   const single = id => { const b = BLOCKS[id]; return !!b && (b.k === 8 || b.w || b.tier !== undefined || b.wear !== undefined) && !b.eat && !b.mat; };
   // add what another bag holds. Piles are added up (or, for something pasted in, never made bigger than the biggest one); gear stays single
   function pour(o, more) {
@@ -29,8 +29,8 @@ const KEEP = (() => {
     if (!on()) return; const had = read(), n = S.one ? 0 : pour(S, !S.oned); S.one = 1; const b = read(); if (!b) { put({ k: 1, inv: {}, bar: Array(9).fill(0), worn: [0, 0, 0, 0], away: {}, tool: 0 }); } if (from !== S || read().r !== rev) { const c = Object.keys(S.inv).length; pull(); if (had && Object.keys(S.inv).length > c) toast('Your bag came along. Press E to see it.', 5); }
   }
   // the first time, gather up the bags of the worlds that are already here
-  for (let n = 1; n < 6; n++) { const w = n === slotNo ? S : store.get(saveKey(n)); if (w && w.mode === 'wander' && !w.one) { pour(w, true); w.one = 1; store.set(saveKey(n), w); } }
-  { const f = store.get('lumengrove.friendbag'); if (f && !f.one) { pour(f, true); f.one = 1; store.set('lumengrove.friendbag', f); } }
+  for (let n = 1; n < 6; n++) { const w = n === slotNo ? S : refit(store.get(saveKey(n))); if (w && w.mode === 'wander' && !w.one) { pour(w, true); w.one = 1; store.set(saveKey(n), w); } }
+  { const f = refit(store.get('lumengrove.friendbag')); if (f && !f.one) { pour(f, true); f.one = 1; store.set('lumengrove.friendbag', f); } }
   if (!(ME1.all().bag || {}).k) { const o = {}; for (const id in all) if (mine(id)) o[id] = 1; pour({ inv: o }); const b = read(); b.k = 1; put(b); }
   function step() { if (playing && S && S.mode === 'wander' && !TUT && learn(S.inv)) store1(); }
   // a boss beaten in a quest leaves you what it would leave anywhere else, and glimmer when you have that already
