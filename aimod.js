@@ -42,7 +42,7 @@ My idea: ${JSON.stringify(want)}`;
   function take(o, base) {
     let cut = false;
     if (typeof o === 'string') { if (/^\s*(You design mods for Lumengrove|Design ONE mod for my block game)/.test(o)) throw Error('That is the question. Send it to the AI first, then paste what it answers here.'); const r = loose(o); if (!r) throw Error('There is no mod in that answer. Copy everything the AI said, then try again.'); o = r.o; cut = r.cut; const its = Array.isArray(o.items) ? o.items.filter(i => i && typeof i === 'object' && i.n && (i.t === 'w' || i.t === 'v')) : []; if (!its.length && !Object.keys(o.rules || {}).length) throw Error(cut ? 'The answer stopped before the first thing was finished. Ask again, or ask for fewer things.' : 'That answer had nothing to build. Try saying it another way.'); o = { ...o, items: its }; }
-    const m = cleanMod({ ...o, id: base ? base.id : undefined, by: fair($('myName').value, OWN.is), own: true }); if (!m.items.length && !Object.keys(m.rules).length) throw Error('That answer was empty. Try saying it another way.');
+    const m = cleanMod({ ...o, id: base ? base.id : undefined, by: fair($('myName').value, OWN.real), own: true }); if (!m.items.length && !Object.keys(m.rules).length) throw Error('That answer was empty. Try saying it another way.');
     wip = m; pick1 = m.items.length ? 0 : -1; modTab = 'make'; drawMods(); say((cut ? 'The AI stopped early, so this has the parts it finished. ' : '') + `Here is ${m.n}. Change anything you like, then press Save and use.`); sound('make');
   }
   async function go(change) {

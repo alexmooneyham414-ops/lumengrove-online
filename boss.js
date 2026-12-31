@@ -83,7 +83,7 @@ let shelf = null, hidden1 = new Set(store.get('lumengrove.hide') || []);
 async function getShelf() {
   if (shelf) return shelf; if (window.lumenShelf) return shelf = window.lumenShelf;
   const c = window.claude, in1 = (p, ms) => Promise.race([p, nap(ms).then(() => null)]); if (!c || !c.use) return null; const [db, u] = await Promise.all([in1(c.use('db'), 20000), in1(c.use('user'), 20000)]); if (!db || !u) return null; const id = await u.id(); if (!id) return null;
-  return shelf = { me: id, boss: OWN.is, all: async () => (await db.collection('mods').limit(200).get()).docs.map(d => ({ who: d.id, j: d.data().j })), put: (who, j) => db.doc('mods/' + who).set({ j }) };
+  return shelf = { me: id, boss: OWN.real, all: async () => (await db.collection('mods').limit(200).get()).docs.map(d => ({ who: d.id, j: d.data().j })), put: (who, j) => db.doc('mods/' + who).set({ j }) };
 }
 const readShelf = j => { try { return JSON.parse(j).slice(0, 10).flatMap(m => { try { return [cleanMod({ ...m, own: false, on: true })]; } catch { return []; } }); } catch { return []; } };
 const NOPUB = () => window.LUMEN_ACCOUNTS ? 'Sign in on the menu to publish. Until accounts are switched on, use Copy code to share your mod.' : 'Only people the owner has invited to this page can publish here. You can still use Copy code to share your mod.';
